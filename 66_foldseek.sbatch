@@ -26,8 +26,9 @@ mkdir -p logs "$OUT"
 test -f "$PDB" || { echo "input $PDB missing"; exit 1; }
 
 echo "node=$(hostname)  submitting $PDB to Foldseek ..."
+# pdb100 + cath50 are experimental/classified (real crystals); afdb50 is predicted.
 ID=$(curl -sS -X POST -F q=@"$PDB" -F mode=3diaa \
-       -F 'database[]=pdb100' -F 'database[]=afdb50' "$API/ticket" \
+       -F 'database[]=pdb100' -F 'database[]=cath50' -F 'database[]=afdb50' "$API/ticket" \
      | sed -E 's/.*"id":"([^"]+)".*/\1/')
 echo "ticket=$ID"
 test -n "$ID" || { echo "no ticket id returned - check the POST response"; exit 1; }
@@ -43,11 +44,12 @@ done
 curl -sS -o "$OUT/fs.tar.gz" "$API/result/download/$ID"
 tar -xzf "$OUT/fs.tar.gz" -C "$OUT"
 
-echo "===== TOP HITS  (target  struct-ident  evalue  bits) ====="
+echo "===== RESULT FILES (per-database hit counts) ====="
+ls -la "$OUT"
 for m8 in "$OUT"/*.m8; do
-  [ -s "$m8" ] || continue
-  echo "--- ${m8##*/} ---"
-  # m8 is whitespace-delimited: col2=target, col3=struct-ident, col11=evalue, col12=bits
-  awk '{print $2"\t"$3"\t"$11"\t"$12}' "$m8" | head -8
+  [ -e "$m8" ] || continue
+  echo "--- ${m8##*/}  ($(wc -l < "$m8") hits) ---"
+  # trim the long alignment field so lines stay readable; keeps target + description + scores
+  [ -s "$m8" ] && cut -c1-200 "$m8" | head -8
 done
 echo "===== done $(date) ====="
