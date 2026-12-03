@@ -1,0 +1,50 @@
+node=dgxanode04  job=262641  gpu=0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-9e4ad86e-3bdc-ee70-8046-c81887e09877)
+input=scripts/p53_dbd/af_domains/p53_domains.fasta  outdir=af_runs/p53_domains  start=Thu Dec  3 12:15:31 PM IST 2026
+2026-12-03 12:15:36,092 Running colabfold 1.6.3 (eb061aa6706959fdffe15e86d27ca08083d6ed8d)
+2026-12-03 12:15:37,037 Running on GPU
+2026-12-03 12:15:37,200 Found 5 citations for tools or databases
+2026-12-03 12:15:37,200 Query 1/4: p53_CTD_363-393 (length 31)
+2026-12-03 12:15:39,124 Sleeping for 8s. Reason: PENDING
+2026-12-03 12:15:59,303 Padding length to 41
+2026-12-03 12:16:32,158 alphafold2_ptm_model_1_seed_000 recycle=0 pLDDT=67.6 pTM=0.121
+2026-12-03 12:16:33,063 alphafold2_ptm_model_1_seed_000 recycle=1 pLDDT=66.7 pTM=0.12 tol=1.03
+2026-12-03 12:16:33,966 alphafold2_ptm_model_1_seed_000 recycle=2 pLDDT=67 pTM=0.119 tol=0.688
+2026-12-03 12:16:34,871 alphafold2_ptm_model_1_seed_000 recycle=3 pLDDT=66.8 pTM=0.12 tol=0.815
+2026-12-03 12:16:34,872 alphafold2_ptm_model_1_seed_000 took 35.6s (3 recycles)
+2026-12-03 12:16:34,878 reranking models by 'plddt' metric
+2026-12-03 12:16:34,878 rank_001_alphafold2_ptm_model_1_seed_000 pLDDT=66.8 pTM=0.12
+2026-12-03 12:16:35,143 Query 2/4: p53_OD_tet_319-360 (length 42)
+2026-12-03 12:16:39,907 Padding length to 52
+2026-12-03 12:17:02,990 alphafold2_ptm_model_1_seed_000 recycle=0 pLDDT=79.6 pTM=0.494
+2026-12-03 12:17:03,933 alphafold2_ptm_model_1_seed_000 recycle=1 pLDDT=78.5 pTM=0.478 tol=0.501
+2026-12-03 12:17:04,872 alphafold2_ptm_model_1_seed_000 recycle=2 pLDDT=78.7 pTM=0.48 tol=0.169
+2026-12-03 12:17:05,813 alphafold2_ptm_model_1_seed_000 recycle=3 pLDDT=78.6 pTM=0.484 tol=0.476
+2026-12-03 12:17:05,814 alphafold2_ptm_model_1_seed_000 took 25.9s (3 recycles)
+2026-12-03 12:17:05,819 reranking models by 'plddt' metric
+2026-12-03 12:17:05,819 rank_001_alphafold2_ptm_model_1_seed_000 pLDDT=78.6 pTM=0.484
+2026-12-03 12:17:06,080 Query 3/4: p53_TAD_1-61 (length 61)
+2026-12-03 12:17:08,706 Padding length to 71
+2026-12-03 12:17:47,078 alphafold2_ptm_model_1_seed_000 recycle=0 pLDDT=63.2 pTM=0.234
+2026-12-03 12:17:48,189 alphafold2_ptm_model_1_seed_000 recycle=1 pLDDT=64.8 pTM=0.235 tol=3.25
+2026-12-03 12:17:49,297 alphafold2_ptm_model_1_seed_000 recycle=2 pLDDT=66.6 pTM=0.244 tol=2.05
+2026-12-03 12:17:50,406 alphafold2_ptm_model_1_seed_000 recycle=3 pLDDT=66.8 pTM=0.249 tol=0.475
+2026-12-03 12:17:50,407 alphafold2_ptm_model_1_seed_000 took 41.7s (3 recycles)
+2026-12-03 12:17:50,414 reranking models by 'plddt' metric
+2026-12-03 12:17:50,414 rank_001_alphafold2_ptm_model_1_seed_000 pLDDT=66.8 pTM=0.249
+2026-12-03 12:17:50,681 Query 4/4: p53_DBD_94-312 (length 219)
+2026-12-03 12:17:51,686 Sleeping for 8s. Reason: PENDING
+2026-12-03 12:18:00,668 Sleeping for 7s. Reason: RUNNING
+2026-12-03 12:18:08,787 Sleeping for 6s. Reason: RUNNING
+2026-12-03 12:18:15,760 Sleeping for 5s. Reason: RUNNING
+2026-12-03 12:18:21,660 Sleeping for 5s. Reason: RUNNING
+2026-12-03 12:19:17,388 alphafold2_ptm_model_1_seed_000 recycle=0 pLDDT=87.3 pTM=0.825
+2026-12-03 12:19:19,639 alphafold2_ptm_model_1_seed_000 recycle=1 pLDDT=88.3 pTM=0.834 tol=1.69
+2026-12-03 12:19:21,886 alphafold2_ptm_model_1_seed_000 recycle=2 pLDDT=88.5 pTM=0.833 tol=0.636
+2026-12-03 12:19:24,135 alphafold2_ptm_model_1_seed_000 recycle=3 pLDDT=88.4 pTM=0.833 tol=0.304
+2026-12-03 12:19:24,135 alphafold2_ptm_model_1_seed_000 took 49.2s (3 recycles)
+2026-12-03 12:19:24,155 reranking models by 'plddt' metric
+2026-12-03 12:19:24,155 rank_001_alphafold2_ptm_model_1_seed_000 pLDDT=88.4 pTM=0.833
+2026-12-03 12:19:24,478 Done
+=== done Thu Dec  3 12:19:28 PM IST 2026 ===
+ranked pdbs written: 4
