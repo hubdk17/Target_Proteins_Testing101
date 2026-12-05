@@ -1,0 +1,38 @@
+#!/bin/bash
+# Convert the MyBP-C C10 (seq2) BoltzGen designs into binder-first complex PDBs
+# for gate-3. Runs on a COMPUTE NODE (this is processing, so not the login node).
+# Thin wrapper over 47_bg_to_complex.py with the seq2/C10 target parameters.
+# CPU only, seconds of work.
+#
+# Usage (checkout+pull first so the right 47 is in the tree):
+#   cd ~/rfd/scripts && git checkout claude/project-thread-ho43or && git pull
+#   cd ~/rfd && sbatch scripts/68_bg_convert.sbatch
+# Then paste me logs/bg_convert_<jobid>.out.
+
+#SBATCH --job-name=bg_convert
+#SBATCH --partition=defq
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=8G
+#SBATCH --time=00:10:00
+#SBATCH --exclude=dgxanode03
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+
+set -uo pipefail
+source "$HOME/rfd/venv_boltzgen/bin/activate"
+cd "$HOME/rfd"
+echo "node=$(hostname)  job=$SLURM_JOB_ID"
+
+# Target = the C10 receptor: seq2 starts PSFTQPLVNR, 94 aa, auth-numbered 1181-1274.
+SET=mybpc \
+BG_GLOB='bg_mybpc_c10_bindany_*' \
+TARGET_PREFIX=PSFTQPLVNR \
+TARGET_LEN=94 \
+TARGET_START=1181 \
+  python3 scripts/47_bg_to_complex.py
+
+echo "=== done ==="
+echo "complexes in cplx_in/mybpc:"
+ls -la "$HOME/rfd/cplx_in/mybpc" 2>/dev/null | head -30
