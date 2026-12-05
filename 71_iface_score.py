@@ -42,24 +42,18 @@ for pdb in sys.argv[1:]:
         fr.apply(pose)
     total = sf(pose)
 
-    iam = InterfaceAnalyzerMover("A_B")   # chain A (binder) vs chain B (target)
-    iam.set_scorefunction(sf)
-    iam.set_pack_separated(True)
-    iam.set_compute_separated_sasa(True)
-    iam.apply(pose)
-
-    if first:   # show the accessors this build exposes, once, in case names differ
-        print("# API:", [m for m in dir(iam)
-                         if any(k in m.lower() for k in ("dg", "sasa", "energy"))])
+    # This build's InterfaceAnalyzerMover takes no string interface; use the
+    # inter-chain jump (jump 1 in a 2-chain binder/target pose). Constructor:
+    # (interface_jump, tracer, scorefxn, compute_packstat, pack_input, pack_separated)
+    iam = InterfaceAnalyzerMover(1, False, sf, False, False, True)
+    if first:
+        print("# IAM API:", [m for m in dir(iam)
+                             if any(k in m.lower() for k in ("dg", "sasa", "energy"))])
         first = False
-
     try:
+        iam.apply(pose)
         dG = iam.get_interface_dG()
-    except Exception as e:
-        dG = float("nan"); print("# dG error:", e)
-    try:
         dsasa = iam.get_interface_delta_sasa()
+        print("%-28s %13.3f %12.1f %11.1f" % (os.path.basename(pdb), dG, dsasa, total))
     except Exception as e:
-        dsasa = float("nan"); print("# dSASA error:", e)
-
-    print("%-28s %13.3f %12.1f %11.1f" % (os.path.basename(pdb), dG, dsasa, total))
+        print("# ERROR on %s: %r" % (os.path.basename(pdb), e))
