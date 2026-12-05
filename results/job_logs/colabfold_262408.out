@@ -1,0 +1,18 @@
+node=dgxanode04  job=262408  gpu=0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-a193df0f-a147-3427-c485-e9f2fb9da3ee)
+input=af_runs/seq2/out/seq2.a3m  outdir=af_runs/seq2/out_node  start=Wed Dec  2 03:14:01 PM IST 2026
+2026-12-02 15:14:27,515 Running colabfold 1.6.3 (eb061aa6706959fdffe15e86d27ca08083d6ed8d)
+2026-12-02 15:14:33,159 Running on GPU
+2026-12-02 15:14:33,708 Found 5 citations for tools or databases
+2026-12-02 15:14:33,708 Query 1/1: seq2 (length 94)
+2026-12-02 15:14:34,651 Setting max_seq=512, max_extra_seq=5120
+2026-12-02 15:15:21,580 alphafold2_ptm_model_1_seed_000 recycle=0 pLDDT=93.3 pTM=0.813
+2026-12-02 15:15:22,777 alphafold2_ptm_model_1_seed_000 recycle=1 pLDDT=92 pTM=0.789 tol=0.126
+2026-12-02 15:15:23,973 alphafold2_ptm_model_1_seed_000 recycle=2 pLDDT=92.7 pTM=0.797 tol=0.0408
+2026-12-02 15:15:25,170 alphafold2_ptm_model_1_seed_000 recycle=3 pLDDT=92.5 pTM=0.794 tol=0.0275
+2026-12-02 15:15:25,171 alphafold2_ptm_model_1_seed_000 took 36.7s (3 recycles)
+2026-12-02 15:15:25,183 reranking models by 'plddt' metric
+2026-12-02 15:15:25,184 rank_001_alphafold2_ptm_model_1_seed_000 pLDDT=92.5 pTM=0.794
+2026-12-02 15:15:25,455 Done
+=== done Wed Dec  2 03:15:29 PM IST 2026 ===
+ranked pdbs written: 1
