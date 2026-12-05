@@ -1,0 +1,28 @@
+# BoltzGen - de novo binder vs the MyBP-C C-terminal C10 Ig domain, WHOLE SURFACE
+# (bind-anywhere, no binding_types). This is the seq2 target.
+#
+# Target: cardiac MyBP-C C10 domain, from cryo-EM filament 8G4L chain bo,
+#   auth residues 1181-1274 (94 aa), extracted to the receptor below by
+#   scripts/67_fetch_target.sbatch (chain relabeled A, held rigid). seq2 == this
+#   domain (100% Foldseek structural identity to 8G4L; AF2 pLDDT 92.5).
+#
+# First MyBP-C design run; mirrors the MDM2 / p53-DBD bind-anywhere baseline. Honest
+# caveat: our downstream AF2 gate ranks PREDICTABILITY, not measured binding, and
+# MyBP-C is not a benchmarked binder target -> these are in-silico candidates.
+#
+# Run (from ~/rfd/scripts, after checkout+pull):
+#   SPEC=mybpc/mybpc_c10_bindany.yaml N=20 STEPS="design inverse_folding folding" \
+#     sbatch model/bg_run.sbatch
+#
+entities:
+  # Designed de novo binder; length sampled per design.
+  - protein:
+      id: B
+      sequence: 60..100
+
+  # Target receptor (absolute path; bg_run.sbatch runs from the spec's folder).
+  - file:
+      path: /home/dakshcsed/rfd/mybpc/mybpc_c10_receptor.pdb
+      include:
+        - chain:
+            id: A
