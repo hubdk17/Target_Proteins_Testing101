@@ -74,11 +74,23 @@ for ch in model:
 if c10_chain is None:
     print("ERROR: C10 not found"); sys.exit(1)
 
-# per-chain polymer size, to label myosin (long) vs light chains / MyBP-C / titin
+# per-chain polymer size
 chain_len = {}
 for ch in model:
     poly = ch.get_polymer()
     chain_len[ch.name] = len(poly)
+
+# map each chain to its MOLECULE NAME from the mmCIF (never guess from length):
+# auth_asym_id -> label_entity_id -> _entity.pdbx_description
+doc = gemmi.cif.read("8G4L.cif"); block = doc.sole_block()
+ent_desc = dict(zip(block.find_loop("_entity.id"),
+                    block.find_loop("_entity.pdbx_description")))
+chain2desc = {}
+for row in block.find("_atom_site.", ["auth_asym_id", "label_entity_id"]):
+    if row[0] not in chain2desc:
+        chain2desc[row[0]] = ent_desc.get(row[1], f"entity {row[1]}")
+def mol(c):
+    return chain2desc.get(c, "?")
 
 # neighbour search over the whole model; query only C10 heavy atoms
 ns = gemmi.NeighborSearch(model, st.cell, CUT).populate()
@@ -116,21 +128,27 @@ if not contacts:
     sys.exit(0)
 
 print(f"\nC10 contacting chains within {CUT} A (ranked by heavy-atom contacts):")
-print(f"{'chain':>6} {'chainLen':>9} {'atomContacts':>13} {'C10 residues':>13}")
+print(f"{'chain':>6} {'len':>5} {'atomContacts':>13} {'nRes':>5}  molecule")
 for pc in sorted(pair_atoms, key=pair_atoms.get, reverse=True):
-    print(f"{pc:>6} {chain_len.get(pc,0):>9} {pair_atoms[pc]:>13} {len(contacts[pc]):>13}")
+    print(f"{pc:>6} {chain_len.get(pc,0):>5} {pair_atoms[pc]:>13} {len(contacts[pc]):>5}  {mol(pc)}")
 
-# the union of C10 residues that touch the LONGEST contacting chain = myosin face
-longest = max(pair_atoms, key=lambda c: chain_len.get(c, 0))
-print(f"\nLongest contacting chain = {longest} ({chain_len.get(longest,0)} res) -> myosin heavy chain candidate")
-res_sorted = sorted(contacts[longest].items())
-auth = [n for n, _ in res_sorted]
-print(f"C10 residues contacting {longest} ({len(auth)}): " +
-      ",".join(f"{n}({d:.1f})" for n, d in res_sorted))
-# also as receptor-local positions (auth-1180 => 1..94) for sanity
-print("same, seq2-relative (1..94): " + ",".join(str(n - 1180) for n in auth))
+print("\nC10 residues contacting each chain (auth numbering):")
+for pc in sorted(pair_atoms, key=pair_atoms.get, reverse=True):
+    rs = sorted(contacts[pc])
+    print(f"  {pc} [{mol(pc)}]: " + ",".join(str(n) for n in rs))
 
-# union across ALL contacting chains = full buried face
+# identify the MYOSIN face by molecule description, NOT by chain length
+mys = [pc for pc in pair_atoms if "myosin" in mol(pc).lower()]
+if mys:
+    myres = sorted(set().union(*[set(contacts[pc]) for pc in mys]))
+    print(f"\nMYOSIN-contacting C10 residues ({len(myres)} res; chains {','.join(mys)}):")
+    print("  auth:          " + ",".join(str(n) for n in myres))
+    print("  seq2-relative: " + ",".join(str(n - 1180) for n in myres))
+else:
+    dom = max(pair_atoms, key=pair_atoms.get)
+    print(f"\nNo chain described as 'myosin' contacts C10 within {CUT} A.")
+    print(f"Dominant partner = {dom} [{mol(dom)}], {pair_atoms[dom]} atom contacts.")
+
 allres = sorted(set().union(*[set(c.keys()) for c in contacts.values()]))
 print(f"\nUnion of C10 contact residues across all neighbours ({len(allres)}): " +
       ",".join(str(n) for n in allres))
