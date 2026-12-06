@@ -6,7 +6,10 @@
 #
 # Usage (checkout+pull first so the right 47 is in the tree):
 #   cd ~/rfd/scripts && git checkout claude/project-thread-ho43or && git pull
+#   # whole-surface baseline (defaults):
 #   cd ~/rfd && sbatch scripts/68_bg_convert.sbatch
+#   # myosin-site aimed designs:
+#   cd ~/rfd && SET=mybpc_myo BG_GLOB='bg_mybpc_c10_myosite_*' sbatch scripts/68_bg_convert.sbatch
 # Then paste me logs/bg_convert_<jobid>.out.
 
 #SBATCH --job-name=bg_convert
@@ -26,13 +29,15 @@ cd "$HOME/rfd"
 echo "node=$(hostname)  job=$SLURM_JOB_ID"
 
 # Target = the C10 receptor: seq2 starts PSFTQPLVNR, 94 aa, auth-numbered 1181-1274.
-SET=mybpc \
-BG_GLOB='bg_mybpc_c10_bindany_*' \
-TARGET_PREFIX=PSFTQPLVNR \
-TARGET_LEN=94 \
-TARGET_START=1181 \
+# SET/BG_GLOB overridable so the same script converts either the whole-surface
+# (default) or the myosin-site-aimed design pool.
+SET="${SET:-mybpc}" \
+BG_GLOB="${BG_GLOB:-bg_mybpc_c10_bindany_*}" \
+TARGET_PREFIX="${TARGET_PREFIX:-PSFTQPLVNR}" \
+TARGET_LEN="${TARGET_LEN:-94}" \
+TARGET_START="${TARGET_START:-1181}" \
   python3 scripts/47_bg_to_complex.py
 
 echo "=== done ==="
-echo "complexes in cplx_in/mybpc:"
-ls -la "$HOME/rfd/cplx_in/mybpc" 2>/dev/null | head -30
+echo "complexes in cplx_in/${SET:-mybpc}:"
+ls -la "$HOME/rfd/cplx_in/${SET:-mybpc}" 2>/dev/null | head -30
