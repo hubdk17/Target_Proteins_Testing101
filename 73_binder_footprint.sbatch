@@ -1,21 +1,22 @@
 #!/bin/bash
-# VALIDATION #3, step 2 (read-only): where does each designed binder land on C10,
-# and does it overlap C10's real MYOSIN-binding face (the 28 residues from 72)?
-# A binder that sits ON the myosin face would compete with native filament
-# docking (= a mechanistically-defined MyBP-C/myosin inhibitor); one that sits
-# elsewhere is a clean non-competing epitope. Either way we want to know.
+# Binder footprint on a target + overlap with a region of interest (ROI). Read-only.
+# For each AF2-output complex (<design>_af2pred.pdb) it identifies the target chain
+# (by sequence match to the chosen target), finds the target residues within CUTOFF A
+# of the binder chain, and reports the overlap of that footprint with the ROI.
 #
-# For each AF2-output complex (cplx_out/mybpc/<design>_af2pred.pdb) we take the
-# 94-residue C10 chain as target, find its residues within CUTOFF A of the binder
-# chain, map them to C10 auth numbering, and report the overlap with the myosin set.
+# Two built-in targets (pick with TARGET=):
+#   TARGET=c10  (default) - seq2 C10; ROI defaults to the MYOSIN face (72_myosin_contacts).
+#   TARGET=seq1           - seq1 central Ig domain; ROI defaults to the FLEXIBLE INSERT 44-80.
+# Override ROI with a residue list/ranges (e.g. ROI="44-80,90" ) and ROI_NAME="...".
 #
 # Usage (submit from ~/rfd):
-#   cd ~/rfd && sbatch scripts/73_binder_footprint.sbatch               # baseline top-3
-#   # whole aimed pool (DESIGNS empty -> globs every *_af2pred.pdb in SRCDIR):
+#   cd ~/rfd && sbatch scripts/73_binder_footprint.sbatch                              # c10 top-3
 #   cd ~/rfd && SRCDIR=$HOME/rfd/cplx_out/mybpc_myo DESIGNS= sbatch scripts/73_binder_footprint.sbatch
+#   cd ~/rfd && SRCDIR=$HOME/rfd/cplx_out/seq1 DESIGNS= TARGET=seq1 sbatch scripts/73_binder_footprint.sbatch
 # Then paste me logs/binder_footprint_<jobid>.out.
 #
-# No GPU. gemmi from venv_boltzgen. Env: DESIGNS (empty = all in SRCDIR), SRCDIR, CUTOFF (5.0).
+# No GPU. gemmi from venv_boltzgen. Env: TARGET, ROI, ROI_NAME, DESIGNS (empty=all in SRCDIR),
+# SRCDIR, CUTOFF (5.0).
 
 #SBATCH --job-name=binder_footprint
 #SBATCH --partition=defq
@@ -32,35 +33,59 @@ set -euo pipefail
 cd "$HOME/rfd"
 mkdir -p logs
 SRCDIR="${SRCDIR:-$HOME/rfd/cplx_out/mybpc}"
-# no-colon default: keep the baseline top-3 only when DESIGNS is UNSET; an empty
-# DESIGNS= means "glob every *_af2pred.pdb in SRCDIR" (handled in python below).
-DESIGNS="${DESIGNS-mybpc_16 mybpc_01 mybpc_05}"
-echo "node=$(hostname)  job=${SLURM_JOB_ID}  cutoff=${CUTOFF:-5.0}  src=$SRCDIR"
+DESIGNS="${DESIGNS-mybpc_16 mybpc_01 mybpc_05}"   # no-colon: empty DESIGNS= globs SRCDIR
+echo "node=$(hostname)  job=${SLURM_JOB_ID}  cutoff=${CUTOFF:-5.0}  target=${TARGET:-c10}  src=$SRCDIR"
 
 source "$HOME/rfd/venv_boltzgen/bin/activate"
-SRCDIR="$SRCDIR" DESIGNS="$DESIGNS" CUTOFF="${CUTOFF:-5.0}" python3 - <<'PY'
+SRCDIR="$SRCDIR" DESIGNS="$DESIGNS" CUTOFF="${CUTOFF:-5.0}" \
+TARGET="${TARGET:-c10}" ROI="${ROI:-}" ROI_NAME="${ROI_NAME:-}" python3 - <<'PY'
 import gemmi, os, sys
 import glob as _glob
 CUT = float(os.environ.get("CUTOFF", "5.0"))
 SRC = os.environ["SRCDIR"]
+
+# built-in targets: (sequence, default ROI set, default ROI label)
+C10 = ("PSFTQPLVNRSVIAGYTAMLCCAVRGSPKPKISWFKNGLDLGEDARFRMFSKQGVLTLEIRKP"
+       "CPFDGGIYVCRATNLQGEARCECRLEVRVPQ")
+SEQ1 = ("EPPKIHLDCPGRIPDTIVVVAGNKLRLDVPISGDPAPTVIWQKAITQGNKAPARPAPDAPEDTGDSDE"
+        "WVFDKKLLCETEGRVRVETTKDRSIFTVEGAEKEDEGVYTVTVKNPVGEDQVNLTVKVID")  # seq1 1-128 (receptor)
+TARGETS = {
+    "c10":  (C10, {1184,1185,1190,1193,1199,1200,1201,1203,1205,1208,1209,1211,1223,1224,
+                   1225,1226,1228,1229,1230,1231,1232,1233,1235,1241,1242,1244,1246,1258},
+             "myosin face"),
+    "seq1": (SEQ1, set(range(44, 81)), "flexible insert"),   # seq1 ~44-80 Pro/acidic insert
+}
+TARGET = os.environ.get("TARGET", "c10")
+if TARGET not in TARGETS:
+    print(f"unknown TARGET={TARGET}; choose from {list(TARGETS)}"); sys.exit(1)
+TSEQ, ROI_DEF, ROI_NAME_DEF = TARGETS[TARGET]
+
+def parse_roi(s):
+    out = set()
+    for tok in s.replace(" ", "").split(","):
+        if not tok:
+            continue
+        if "-" in tok:
+            a, b = tok.split("-"); out.update(range(int(a), int(b) + 1))
+        else:
+            out.add(int(tok))
+    return out
+
+ROI = parse_roi(os.environ["ROI"]) if os.environ.get("ROI") else ROI_DEF
+ROI_NAME = os.environ.get("ROI_NAME") or ROI_NAME_DEF
+
 DES = os.environ.get("DESIGNS", "").split()
-if not DES:   # empty -> score every AF2 output in SRCDIR
+if not DES:
     DES = sorted(os.path.basename(p)[:-len("_af2pred.pdb")]
                  for p in _glob.glob(os.path.join(SRC, "*_af2pred.pdb")))
     print(f"(no DESIGNS given; globbed {len(DES)} designs from {SRC})")
-
-# C10's real myosin-binding face (auth), from 72_myosin_contacts (all 5 contacts = Myosin-7)
-MYO = {1184,1185,1190,1193,1199,1200,1201,1203,1205,1208,1209,1211,1223,1224,1225,
-       1226,1228,1229,1230,1231,1232,1233,1235,1241,1242,1244,1246,1258}
-
-SEQ2 = ("PSFTQPLVNRSVIAGYTAMLCCAVRGSPKPKISWFKNGLDLGEDARFRMFSKQGVLTLEIRKP"
-        "CPFDGGIYVCRATNLQGEARCECRLEVRVPQ")
+print(f"target={TARGET} (len {len(TSEQ)}); ROI={ROI_NAME} ({len(ROI)} residues)")
 
 def one(r):
     i = gemmi.find_tabulated_residue(r.name)
     return i.one_letter_code.upper() if i and i.is_amino_acid() else "X"
 
-stats = []   # (design, footprint_size, overlap, frac, jac)
+stats = []
 for d in DES:
     path = os.path.join(SRC, f"{d}_af2pred.pdb")
     if not os.path.isfile(path):
@@ -68,21 +93,14 @@ for d in DES:
     st = gemmi.read_structure(path); st.setup_entities()
     m = st[0]
     chains = [(ch, list(ch.get_polymer())) for ch in m if len(ch.get_polymer())]
-    # target = the chain whose sequence best matches C10; binder = the other
-    def score(res):
+    def score(res):   # target = the chain whose sequence best matches TSEQ
         s = "".join(one(r) for r in res)
-        return sum(a == b for a, b in zip(s, SEQ2))
+        return sum(a == b for a, b in zip(s, TSEQ))
     chains.sort(key=lambda cp: score(cp[1]), reverse=True)
     (tch, tres), (bch, bres) = chains[0], chains[1]
-    # map target residue -> C10 auth: use auth num if already in 1181.. else offset by position
-    tnums = [r.seqid.num for r in tres]
-    if min(tnums) >= 1181:
-        to_auth = {r.seqid.num: r.seqid.num for r in tres}
-    else:
-        to_auth = {r.seqid.num: 1181 + i for i, r in enumerate(tres)}
 
     ns = gemmi.NeighborSearch(m, st.cell, CUT).populate()
-    hit = {}   # target auth -> min dist to binder
+    hit = {}   # target residue number -> min dist to binder (numbers are the complex's own)
     for r in tres:
         for a in r:
             if a.is_hydrogen():
@@ -93,31 +111,29 @@ for d in DES:
                     continue
                 dd = a.pos.dist(cra.atom.pos)
                 if dd <= CUT:
-                    au = to_auth[r.seqid.num]
-                    if au not in hit or dd < hit[au]:
-                        hit[au] = dd
+                    rn = r.seqid.num
+                    if rn not in hit or dd < hit[rn]:
+                        hit[rn] = dd
     foot = sorted(hit)
-    ov = sorted(set(foot) & MYO)
-    jac = len(ov) / len(set(foot) | MYO) if foot else 0.0
+    ov = sorted(set(foot) & ROI)
+    jac = len(ov) / len(set(foot) | ROI) if foot else 0.0
     frac = len(ov) / len(foot) if foot else 0.0
     stats.append((d, len(foot), len(ov), frac, jac))
     print(f"\n{d}: binder={bch.name}({len(bres)} aa)  target={tch.name}({len(tres)} aa, "
-          f"C10 match {score(tres)}/94)")
-    print(f"  binder footprint on C10 ({len(foot)} res): " + ",".join(str(n) for n in foot))
-    print(f"  overlap with myosin face: {len(ov)}/{len(foot)} footprint residues "
+          f"match {score(tres)}/{len(TSEQ)})")
+    print(f"  binder footprint on target ({len(foot)} res): " + ",".join(str(n) for n in foot))
+    print(f"  overlap with {ROI_NAME}: {len(ov)}/{len(foot)} footprint residues "
           f"({100*frac:.0f}%), Jaccard {jac:.2f}")
     print(f"  overlapping residues: " + (",".join(str(n) for n in ov) if ov else "none"))
 
-# summary across the pool, ranked by myosin-face overlap (Jaccard)
 if stats:
-    print("\n==== SUMMARY (ranked by Jaccard vs myosin face) ====")
+    print(f"\n==== SUMMARY (ranked by overlap with {ROI_NAME}) ====")
     print(f"{'design':>20} {'foot':>5} {'ov':>4} {'frac%':>6} {'Jaccard':>8}")
     for d, nf, no, fr, ja in sorted(stats, key=lambda s: s[4], reverse=True):
         print(f"{d:>20} {nf:>5} {no:>4} {100*fr:>5.0f}% {ja:>8.2f}")
     n = len(stats)
     mj = sum(s[4] for s in stats) / n
     mf = sum(s[3] for s in stats) / n
-    print(f"mean over {n} designs: frac {100*mf:.0f}%, Jaccard {mj:.2f}  "
-          f"(whole-surface baseline was ~0.12-0.17)")
+    print(f"mean over {n} designs: frac {100*mf:.0f}%, Jaccard {mj:.2f}")
 PY
 echo "=== done $(date) ==="
