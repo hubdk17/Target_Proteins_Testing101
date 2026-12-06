@@ -10,11 +10,12 @@
 # chain, map them to C10 auth numbering, and report the overlap with the myosin set.
 #
 # Usage (submit from ~/rfd):
-#   cd ~/rfd && sbatch scripts/73_binder_footprint.sbatch
-#   # or a subset:  DESIGNS="mybpc_16" sbatch scripts/73_binder_footprint.sbatch
+#   cd ~/rfd && sbatch scripts/73_binder_footprint.sbatch               # baseline top-3
+#   # whole aimed pool (DESIGNS empty -> globs every *_af2pred.pdb in SRCDIR):
+#   cd ~/rfd && SRCDIR=$HOME/rfd/cplx_out/mybpc_myo DESIGNS= sbatch scripts/73_binder_footprint.sbatch
 # Then paste me logs/binder_footprint_<jobid>.out.
 #
-# No GPU. gemmi from venv_boltzgen. Env: DESIGNS, SRCDIR, CUTOFF (default 5.0).
+# No GPU. gemmi from venv_boltzgen. Env: DESIGNS (empty = all in SRCDIR), SRCDIR, CUTOFF (5.0).
 
 #SBATCH --job-name=binder_footprint
 #SBATCH --partition=defq
@@ -31,15 +32,22 @@ set -euo pipefail
 cd "$HOME/rfd"
 mkdir -p logs
 SRCDIR="${SRCDIR:-$HOME/rfd/cplx_out/mybpc}"
-DESIGNS="${DESIGNS:-mybpc_16 mybpc_01 mybpc_05}"
+# no-colon default: keep the baseline top-3 only when DESIGNS is UNSET; an empty
+# DESIGNS= means "glob every *_af2pred.pdb in SRCDIR" (handled in python below).
+DESIGNS="${DESIGNS-mybpc_16 mybpc_01 mybpc_05}"
 echo "node=$(hostname)  job=${SLURM_JOB_ID}  cutoff=${CUTOFF:-5.0}  src=$SRCDIR"
 
 source "$HOME/rfd/venv_boltzgen/bin/activate"
 SRCDIR="$SRCDIR" DESIGNS="$DESIGNS" CUTOFF="${CUTOFF:-5.0}" python3 - <<'PY'
 import gemmi, os, sys
+import glob as _glob
 CUT = float(os.environ.get("CUTOFF", "5.0"))
 SRC = os.environ["SRCDIR"]
-DES = os.environ["DESIGNS"].split()
+DES = os.environ.get("DESIGNS", "").split()
+if not DES:   # empty -> score every AF2 output in SRCDIR
+    DES = sorted(os.path.basename(p)[:-len("_af2pred.pdb")]
+                 for p in _glob.glob(os.path.join(SRC, "*_af2pred.pdb")))
+    print(f"(no DESIGNS given; globbed {len(DES)} designs from {SRC})")
 
 # C10's real myosin-binding face (auth), from 72_myosin_contacts (all 5 contacts = Myosin-7)
 MYO = {1184,1185,1190,1193,1199,1200,1201,1203,1205,1208,1209,1211,1223,1224,1225,
@@ -52,6 +60,7 @@ def one(r):
     i = gemmi.find_tabulated_residue(r.name)
     return i.one_letter_code.upper() if i and i.is_amino_acid() else "X"
 
+stats = []   # (design, footprint_size, overlap, frac, jac)
 for d in DES:
     path = os.path.join(SRC, f"{d}_af2pred.pdb")
     if not os.path.isfile(path):
@@ -91,11 +100,24 @@ for d in DES:
     ov = sorted(set(foot) & MYO)
     jac = len(ov) / len(set(foot) | MYO) if foot else 0.0
     frac = len(ov) / len(foot) if foot else 0.0
+    stats.append((d, len(foot), len(ov), frac, jac))
     print(f"\n{d}: binder={bch.name}({len(bres)} aa)  target={tch.name}({len(tres)} aa, "
           f"C10 match {score(tres)}/94)")
     print(f"  binder footprint on C10 ({len(foot)} res): " + ",".join(str(n) for n in foot))
     print(f"  overlap with myosin face: {len(ov)}/{len(foot)} footprint residues "
           f"({100*frac:.0f}%), Jaccard {jac:.2f}")
     print(f"  overlapping residues: " + (",".join(str(n) for n in ov) if ov else "none"))
+
+# summary across the pool, ranked by myosin-face overlap (Jaccard)
+if stats:
+    print("\n==== SUMMARY (ranked by Jaccard vs myosin face) ====")
+    print(f"{'design':>20} {'foot':>5} {'ov':>4} {'frac%':>6} {'Jaccard':>8}")
+    for d, nf, no, fr, ja in sorted(stats, key=lambda s: s[4], reverse=True):
+        print(f"{d:>20} {nf:>5} {no:>4} {100*fr:>5.0f}% {ja:>8.2f}")
+    n = len(stats)
+    mj = sum(s[4] for s in stats) / n
+    mf = sum(s[3] for s in stats) / n
+    print(f"mean over {n} designs: frac {100*mf:.0f}%, Jaccard {mj:.2f}  "
+          f"(whole-surface baseline was ~0.12-0.17)")
 PY
 echo "=== done $(date) ==="
