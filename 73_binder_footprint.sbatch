@@ -49,9 +49,11 @@ C10 = ("PSFTQPLVNRSVIAGYTAMLCCAVRGSPKPKISWFKNGLDLGEDARFRMFSKQGVLTLEIRKP"
        "CPFDGGIYVCRATNLQGEARCECRLEVRVPQ")
 SEQ1 = ("EPPKIHLDCPGRIPDTIVVVAGNKLRLDVPISGDPAPTVIWQKAITQGNKAPARPAPDAPEDTGDSDE"
         "WVFDKKLLCETEGRVRVETTKDRSIFTVEGAEKEDEGVYTVTVKNPVGEDQVNLTVKVID")  # seq1 1-128 (receptor)
+# ROI residues are 1-BASED POSITIONS in the target chain (NOT auth numbers): the AF2
+# output renumbers the target, so we map footprint residues by chain ORDER instead.
 TARGETS = {
-    "c10":  (C10, {1184,1185,1190,1193,1199,1200,1201,1203,1205,1208,1209,1211,1223,1224,
-                   1225,1226,1228,1229,1230,1231,1232,1233,1235,1241,1242,1244,1246,1258},
+    # C10 myosin face as positions (auth-1180): 4,5,10,13,19,20,21,23,25,28,29,31,43-53(subset),55,61,62,64,66,78
+    "c10":  (C10, {4,5,10,13,19,20,21,23,25,28,29,31,43,44,45,46,48,49,50,51,52,53,55,61,62,64,66,78},
              "myosin face"),
     "seq1": (SEQ1, set(range(44, 81)), "flexible insert"),   # seq1 ~44-80 Pro/acidic insert
 }
@@ -100,8 +102,9 @@ for d in DES:
     (tch, tres), (bch, bres) = chains[0], chains[1]
 
     ns = gemmi.NeighborSearch(m, st.cell, CUT).populate()
-    hit = {}   # target residue number -> min dist to binder (numbers are the complex's own)
-    for r in tres:
+    nums = [r.seqid.num for r in tres]
+    hit = {}   # 1-based target POSITION (chain order) -> min dist to binder
+    for i, r in enumerate(tres, 1):
         for a in r:
             if a.is_hydrogen():
                 continue
@@ -111,20 +114,18 @@ for d in DES:
                     continue
                 dd = a.pos.dist(cra.atom.pos)
                 if dd <= CUT:
-                    rn = r.seqid.num
-                    if rn not in hit or dd < hit[rn]:
-                        hit[rn] = dd
+                    if i not in hit or dd < hit[i]:
+                        hit[i] = dd
     foot = sorted(hit)
     ov = sorted(set(foot) & ROI)
     jac = len(ov) / len(set(foot) | ROI) if foot else 0.0
     frac = len(ov) / len(foot) if foot else 0.0
     stats.append((d, len(foot), len(ov), frac, jac))
     print(f"\n{d}: binder={bch.name}({len(bres)} aa)  target={tch.name}({len(tres)} aa, "
-          f"match {score(tres)}/{len(TSEQ)})")
-    print(f"  binder footprint on target ({len(foot)} res): " + ",".join(str(n) for n in foot))
-    print(f"  overlap with {ROI_NAME}: {len(ov)}/{len(foot)} footprint residues "
-          f"({100*frac:.0f}%), Jaccard {jac:.2f}")
-    print(f"  overlapping residues: " + (",".join(str(n) for n in ov) if ov else "none"))
+          f"match {score(tres)}/{len(TSEQ)}, target auth {nums[0]}-{nums[-1]})")
+    print(f"  binder footprint (target positions, {len(foot)}): " + ",".join(str(n) for n in foot))
+    print(f"  overlap with {ROI_NAME}: {len(ov)}/{len(foot)} ({100*frac:.0f}%), Jaccard {jac:.2f}")
+    print(f"  overlapping positions: " + (",".join(str(n) for n in ov) if ov else "none"))
 
 if stats:
     print(f"\n==== SUMMARY (ranked by overlap with {ROI_NAME}) ====")
