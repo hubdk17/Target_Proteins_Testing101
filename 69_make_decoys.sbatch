@@ -11,10 +11,15 @@
 # also land near mybpc_16's 8.84, the gate reads "foldable", not "binds".
 # Runs on a COMPUTE NODE (processing). CPU only.
 #
-# Usage:
+# Usage (submit from ~/rfd):
 #   cd ~/rfd/scripts && git checkout claude/project-thread-ho43or && git pull
-#   cd ~/rfd && sbatch scripts/69_make_decoys.sbatch
+#   cd ~/rfd && sbatch scripts/69_make_decoys.sbatch                       # mybpc_16 (default)
+#   cd ~/rfd && SRC=$HOME/rfd/cplx_in/seq1core/seq1core_03.pdb CTLSET=seq1core_ctrl \
+#     sbatch scripts/69_make_decoys.sbatch                                 # seq1core_03
 # Then paste me logs/make_decoys_<jobid>.out.
+#
+# Env: SRC (source complex PDB, default mybpc_16), CTLSET (control set name ->
+#   cplx_in/$CTLSET + inputs/$CTLSET.tsv, default mybpc_ctrl).
 
 #SBATCH --job-name=make_decoys
 #SBATCH --partition=defq
@@ -32,13 +37,15 @@ source "$HOME/rfd/venv_boltzgen/bin/activate"
 cd "$HOME/rfd"
 echo "node=$(hostname)  job=$SLURM_JOB_ID"
 
-python3 - <<'PY'
+SRC="${SRC:-$HOME/rfd/cplx_in/mybpc/mybpc_16.pdb}" CTLSET="${CTLSET:-mybpc_ctrl}" python3 - <<'PY'
 import gemmi, os, random
 random.seed(42)
 AA3 = ['ALA','ARG','ASN','ASP','CYS','GLN','GLU','GLY','HIS','ILE',
        'LEU','LYS','MET','PHE','PRO','SER','THR','TRP','TYR','VAL']
 BB = {'N','CA','C','O'}
-src = os.path.expanduser('~/rfd/cplx_in/mybpc/mybpc_16.pdb')
+CTLSET = os.environ.get('CTLSET', 'mybpc_ctrl')
+src = os.environ.get('SRC', os.path.expanduser('~/rfd/cplx_in/mybpc/mybpc_16.pdb'))
+print('source complex: %s  ctlset: %s' % (src, CTLSET))
 st = gemmi.read_structure(src); m = st[0]
 ch = list(m)
 binder, target = ch[0], ch[1]          # converter wrote binder FIRST
@@ -49,7 +56,7 @@ rand = [random.choice(AA3) for _ in bres]
 print('binder chain %s (%d res), target chain %s (%d res)'
       % (binder.name, len(bres), target.name, len(list(target))))
 
-outdir = os.path.expanduser('~/rfd/cplx_in/mybpc_ctrl')
+outdir = os.path.expanduser('~/rfd/cplx_in/%s' % CTLSET)
 os.makedirs(outdir, exist_ok=True)
 
 def build(names, tag):
@@ -67,7 +74,7 @@ def build(names, tag):
         nt.add_residue(r)
     om.add_chain(nt)
     out.setup_entities()
-    p = os.path.join(outdir, 'mybpc_ctrl_%s.pdb' % tag)
+    p = os.path.join(outdir, '%s_%s.pdb' % (CTLSET, tag))
     out.write_pdb(p)
     print('  wrote %s' % os.path.basename(p))
 
@@ -75,11 +82,12 @@ build(orig, '00real')
 build(scram, '01scram')
 build(rand, '02rand')
 
-tsv = os.path.expanduser('~/rfd/inputs/mybpc_ctrl.tsv')
+tsv = os.path.expanduser('~/rfd/inputs/%s.tsv' % CTLSET)
 os.makedirs(os.path.dirname(tsv), exist_ok=True)
-open(tsv, 'w').write('mybpc_ctrl\tcontrol\t-\t-\t-\t-\n')
+open(tsv, 'w').write('%s\tcontrol\t-\t-\t-\t-\n' % CTLSET)
 print('table %s' % tsv)
 PY
 
 echo "=== done ==="
-ls -la "$HOME/rfd/cplx_in/mybpc_ctrl" 2>/dev/null
+CTLSET="${CTLSET:-mybpc_ctrl}"
+ls -la "$HOME/rfd/cplx_in/$CTLSET" 2>/dev/null
