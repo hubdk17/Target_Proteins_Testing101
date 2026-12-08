@@ -1,0 +1,45 @@
+# BoltzGen - de novo binder vs the MyBP-C C10 domain, AIMED at its MYOSIN-binding face.
+# Site-specific counterpart to mybpc_c10_bindany.yaml (whole-surface baseline). This is
+# validation #3: can we steer a binder onto the real biological epitope?
+#
+# Target: cardiac MyBP-C C10 Ig domain, from cryo-EM filament 8G4L chain bo, auth 1181-1274
+#   (94 aa, contiguous, no gaps), extracted to mybpc_c10_receptor.pdb chain A (same dir).
+#
+# WHICH FACE: 72_myosin_contacts found that ALL of C10's filament contacts are to Myosin-7
+#   (MYH7). The densest single-chain contact is myosin copy "BR" (346 heavy-atom contacts),
+#   whose footprint on C10 centres on a contiguous strip auth 1223-1232. That strip is the
+#   core of C10's myosin-docking surface -> a binder here should block MyBP-C from anchoring
+#   to the thick filament (a mechanistically-defined inhibitor epitope).
+#
+# INDEXING: BoltzGen uses 1-BASED SEQUENTIAL mmcif indices, NOT author/crystal numbers. The
+#   receptor chain is contiguous 1181-1274, so index = auth - 1180. The hotspots below are the
+#   1223-1232 core:
+#     auth 1223 Glu -> 43     auth 1229 Met -> 49
+#     auth 1224 Asp -> 44     auth 1231 Ser -> 51
+#     auth 1226 Arg -> 46     auth 1232 Lys -> 52
+#   (each verified against seq2: position i == seq2[i-1], seq2[42]='E' etc.)
+#
+# VERIFY FIRST: bg_run.sbatch prints "=== 1/2 check spec ===" (boltzgen check) into the log.
+#   Read that section BEFORE trusting the run - it must mark the 1223-1232 face, not another.
+#
+# Run (from ~/rfd/scripts after checkout+pull), same 3 steps as the baseline (skip the
+# ESMFold2 filtering step, which crashes without the uncached analysis model):
+#   SPEC=mybpc/mybpc_c10_myosite.yaml N=20 STEPS="design inverse_folding folding" \
+#     sbatch model/bg_run.sbatch
+#
+entities:
+  # Designed de novo binder; length sampled per design (matches the baseline).
+  - protein:
+      id: B
+      sequence: 60..100
+
+  # Target receptor, aimed at the myosin-binding face (1223-1232 core).
+  - file:
+      path: /home/dakshcsed/rfd/mybpc/mybpc_c10_receptor.pdb
+      include:
+        - chain:
+            id: A
+      binding_types:
+        - chain:
+            id: A
+            binding: 43,44,46,49,51,52

@@ -1,0 +1,56 @@
+# BoltzGen - de novo INHIBITOR vs the MyBP-C C10 domain, aimed to OCCLUDE its myosin-binding
+# face so MyBP-C cannot anchor to the thick filament. This is the "harder effort" deferred
+# after validation #3.
+#
+# WHY THIS IS HARD (from #3, mybpc_c10_myosite.yaml): aiming a 60-100 aa binder at a 6-residue
+# BR-core strip gave 0/20 gate passers - the binders FOLDED fine (pLDDT 88-93) but AF2 was not
+# confident in the INTERFACE, because C10's myosin face is a flat, extended PPI surface (evolved
+# to pack the myosin rod) with no cleft to grip. The whole-surface search instead found mybpc_16
+# on a nearby, more concave patch that only EDGE-clips the face (BR core 1223-1226, 1242/1246).
+#
+# THE ONE NEW LEVER: a BIGGER binder. A longer scaffold (100-140 aa vs 60-100) can build a large
+# complementary surface across an extended flat face - the regime where de novo binders to flat
+# PPIs succeed - rather than trying to grip a small strip. Hotspots are spread across the WHOLE
+# 28-residue myosin face (both the BK and BR sub-sites) so BoltzGen drapes the binder over as much
+# of the docking surface as possible, maximising steric occlusion.
+#
+# Target: cardiac MyBP-C C10 Ig domain, 8G4L chain bo auth 1181-1274 (94 aa, contiguous),
+#   extracted to mybpc_c10_receptor.pdb chain A (same dir). INDEX = auth - 1180 (receptor
+#   contiguous). Myosin face (72_myosin_contacts, all contacts to Myosin-7): auth 1184-1258.
+#   Hotspots below span it: BK anchor 1200/1208/1211, BR core 1223/1226/1229/1232, dense
+#   cluster 1242/1246.
+#     auth 1200 -> 20   auth 1223 -> 43   auth 1242 -> 62
+#     auth 1208 -> 28   auth 1226 -> 46   auth 1246 -> 66
+#     auth 1211 -> 31   auth 1229 -> 49
+#                       auth 1232 -> 52
+#
+# SUCCESS CRITERION (set before running): a gate-3 passer (pae_interaction < 10) whose binder
+# FOOTPRINT (73_binder_footprint.sbatch, TARGET=c10) covers the myosin face broadly - ideally
+# both the BK and BR sub-sites, not just an edge clip. A confident binder that covers the face =
+# a steric occlusion inhibitor. HONEST RISK: this may still be 0/20; if so, the face likely needs
+# a scaffolded/helical binder (a method change beyond BoltzGen's free backbone), which we would
+# report as the finding.
+#
+# VERIFY FIRST: bg_run.sbatch prints "=== 1/2 check spec ===" (boltzgen check) into the log -
+#   read it to confirm the marked face spans 1200-1246 before trusting the run.
+#
+# Run (from ~/rfd/scripts after checkout+pull), same 3 steps as the baselines (skip filtering):
+#   SPEC=mybpc/mybpc_c10_inhibitor.yaml N=40 STEPS="design inverse_folding folding" \
+#     sbatch scripts/model/bg_run.sbatch        # submit from ~/rfd
+#
+entities:
+  # Designed de novo inhibitor; LARGER than the baselines (100-140 aa) to span the flat face.
+  - protein:
+      id: B
+      sequence: 100..140
+
+  # Target receptor, aimed across the whole myosin-binding face (BK + BR sub-sites).
+  - file:
+      path: /home/dakshcsed/rfd/mybpc/mybpc_c10_receptor.pdb
+      include:
+        - chain:
+            id: A
+      binding_types:
+        - chain:
+            id: A
+            binding: 20,28,31,43,46,49,52,62,66

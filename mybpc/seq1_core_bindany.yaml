@@ -1,0 +1,21 @@
+# BoltzGen - de novo binder vs the seq1 Ig CORE (flexible insert removed), WHOLE SURFACE.
+# Follow-up to seq1_bindany.yaml (full fold), which failed 0/20 because the floppy Pro/acidic
+# insert made AF2 unsure of seq1's own structure. Here the insert (seq1 ~48-82) is trimmed, so
+# the target is a clean, ordered Ig core AF2 should predict confidently.
+#
+# Target: seq1_core_receptor.pdb (built by 76_build_seq1_core.sbatch), 93 aa, chain A,
+#   renumbered 1..93 (core 1-47 == seq1 1-47 ; core 48-93 == seq1 83-128).
+#
+# Run (from ~/rfd/scripts after checkout+pull), same 3 steps as the other baselines:
+#   SPEC=mybpc/seq1_core_bindany.yaml N=20 STEPS="design inverse_folding folding" \
+#     sbatch scripts/model/bg_run.sbatch        # (submit from ~/rfd)
+#
+entities:
+  - protein:
+      id: B
+      sequence: 60..100
+  - file:
+      path: /home/dakshcsed/rfd/mybpc/seq1_core_receptor.pdb
+      include:
+        - chain:
+            id: A
