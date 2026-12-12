@@ -1,0 +1,33 @@
+# BoltzGen - de novo binder vs the CEACAM5 N-terminal Ig domain, WHOLE SURFACE
+# (bind-anywhere, no binding_types). First OncoFlow antigen run.
+#
+# Target: CEACAM5 (CEA, CD66e) N-domain from PDB 2QSQ chain A, X-ray 1.95 A,
+#   gapless, renumbered to UniProt P06731 numbering 34-144 (111 res, auth+34).
+#   Receptor committed next to this spec (no cluster download needed).
+#   Construct carries ONE non-native residue: Ala119 (UNP Thr117 in 2QSQ's own
+#   SEQADV = auth 83), which also removes a native N-glycosylation sequon.
+#   Native N-glycosylation sites inside this domain: Asn104 and Asn115 (UNP).
+#   Crystal homodimer face (chain A within 5 A of chain B), UNP numbering:
+#   63-68,72-75,78,80-83,88,90-93,123,125-129,131,133.
+#
+# Why whole-surface: the binder here is a targeting handle (T-cell engager / ADC),
+# not a function blocker, so the epitope only has to be accessible and
+# paralog-specific. Aimed runs on a flat PPI face failed on MyBP-C C10.
+# Honest caveat: our AF2 gate ranks PREDICTABILITY, not measured binding.
+#
+# Run (from ~/rfd/scripts, after checkout+pull):
+#   SPEC=oncoflow/ceacam5_n_bindany.yaml N=20 STEPS="design inverse_folding folding" \
+#     sbatch model/bg_run.sbatch
+#
+entities:
+  # Designed de novo binder; length sampled per design.
+  - protein:
+      id: B
+      sequence: 60..100
+
+  # Target receptor, held rigid (absolute path; bg_run.sbatch runs from the spec's folder).
+  - file:
+      path: /home/dakshcsed/rfd/scripts/oncoflow/ceacam5_n_receptor.pdb
+      include:
+        - chain:
+            id: A
