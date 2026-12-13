@@ -7,6 +7,7 @@
 # Two built-in targets (pick with TARGET=):
 #   TARGET=c10  (default) - seq2 C10; ROI defaults to the MYOSIN face (72_myosin_contacts).
 #   TARGET=seq1           - seq1 central Ig domain; ROI defaults to the FLEXIBLE INSERT 44-80.
+#   TARGET=cea5n          - CEACAM5 N-domain (UNP 34-144); ROI defaults to the homodimer face.
 # Override ROI with a residue list/ranges (e.g. ROI="44-80,90" ) and ROI_NAME="...".
 #
 # Usage (submit from ~/rfd):
@@ -51,11 +52,18 @@ SEQ1 = ("EPPKIHLDCPGRIPDTIVVVAGNKLRLDVPISGDPAPTVIWQKAITQGNKAPARPAPDAPEDTGDSDE"
         "WVFDKKLLCETEGRVRVETTKDRSIFTVEGAEKEDEGVYTVTVKNPVGEDQVNLTVKVID")  # seq1 1-128 (receptor)
 # ROI residues are 1-BASED POSITIONS in the target chain (NOT auth numbers): the AF2
 # output renumbers the target, so we map footprint residues by chain ORDER instead.
+CEA5N = ("AKLTIESTPFNVAEGKEVLLLVHNLPQHLFGYSWYKGERVDGNRQIIGYVIGTQQATPGPAYSGRE"
+         "IIYPNASLLIQNIIQNDAGFYTLHVIKSDLVNEEATGQFRVYPEL")  # CEACAM5 N-domain, UNP 34-144
 TARGETS = {
     # C10 myosin face as positions (auth-1180): 4,5,10,13,19,20,21,23,25,28,29,31,43-53(subset),55,61,62,64,66,78
     "c10":  (C10, {4,5,10,13,19,20,21,23,25,28,29,31,43,44,45,46,48,49,50,51,52,53,55,61,62,64,66,78},
              "myosin face"),
     "seq1": (SEQ1, set(range(44, 81)), "flexible insert"),   # seq1 ~44-80 Pro/acidic insert
+    # CEACAM5 N-domain (2QSQ chain A, receptor numbered UNP 34-144; position = UNP-33).
+    # Default ROI = the crystal homodimer / self-adhesion face. For the glycan check run
+    # with ROI="71,82" ROI_NAME="N-glycan Asn104/Asn115".
+    "cea5n": (CEA5N, {30,31,32,33,34,35,39,40,41,42,45,47,48,49,50,55,57,58,59,60,
+                      90,92,93,94,95,96,98,100}, "homodimer face"),
 }
 TARGET = os.environ.get("TARGET", "c10")
 if TARGET not in TARGETS:
