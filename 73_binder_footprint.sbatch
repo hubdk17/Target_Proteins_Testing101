@@ -39,10 +39,14 @@ echo "node=$(hostname)  job=${SLURM_JOB_ID}  cutoff=${CUTOFF:-5.0}  target=${TAR
 
 source "$HOME/rfd/venv_boltzgen/bin/activate"
 SRCDIR="$SRCDIR" DESIGNS="$DESIGNS" CUTOFF="${CUTOFF:-5.0}" \
-TARGET="${TARGET:-c10}" ROI="${ROI:-}" ROI_NAME="${ROI_NAME:-}" python3 - <<'PY'
+TARGET="${TARGET:-c10}" ROI="${ROI:-}" ROI_NAME="${ROI_NAME:-}" SUFFIX="${SUFFIX:-_af2pred.pdb}" python3 - <<'PY'
 import gemmi, os, sys
 import glob as _glob
 CUT = float(os.environ.get("CUTOFF", "5.0"))
+# Which files to read. Default = AF2 output. SUFFIX=.pdb reads the DESIGNED poses in
+# cplx_in/<set>/ instead, which is a PRE-AF2 filter: it costs no GPU and tells you which
+# designs aim somewhere you do not want before you spend a gate-3 slot on them.
+SUFFIX = os.environ.get("SUFFIX", "_af2pred.pdb")
 SRC = os.environ["SRCDIR"]
 
 # built-in targets: (sequence, default ROI set, default ROI label)
@@ -95,8 +99,8 @@ ROI_NAME = os.environ.get("ROI_NAME") or ROI_NAME_DEF
 
 DES = os.environ.get("DESIGNS", "").split()
 if not DES:
-    DES = sorted(os.path.basename(p)[:-len("_af2pred.pdb")]
-                 for p in _glob.glob(os.path.join(SRC, "*_af2pred.pdb")))
+    DES = sorted(os.path.basename(p)[:-len(SUFFIX)]
+                 for p in _glob.glob(os.path.join(SRC, "*" + SUFFIX)))
     print(f"(no DESIGNS given; globbed {len(DES)} designs from {SRC})")
 print(f"target={TARGET} (len {len(TSEQ)}); ROI={ROI_NAME} ({len(ROI)} residues)")
 
@@ -106,7 +110,7 @@ def one(r):
 
 stats = []
 for d in DES:
-    path = os.path.join(SRC, f"{d}_af2pred.pdb")
+    path = os.path.join(SRC, f"{d}{SUFFIX}")
     if not os.path.isfile(path):
         print(f"\n{d}: MISSING {path}"); continue
     st = gemmi.read_structure(path); st.setup_entities()
