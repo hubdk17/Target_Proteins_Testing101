@@ -54,22 +54,6 @@ SEQ1 = ("EPPKIHLDCPGRIPDTIVVVAGNKLRLDVPISGDPAPTVIWQKAITQGNKAPARPAPDAPEDTGDSDE"
 # output renumbers the target, so we map footprint residues by chain ORDER instead.
 CEA5N = ("AKLTIESTPFNVAEGKEVLLLVHNLPQHLFGYSWYKGERVDGNRQIIGYVIGTQQATPGPAYSGRE"
          "IIYPNASLLIQNIIQNDAGFYTLHVIKSDLVNEEATGQFRVYPEL")  # CEACAM5 N-domain, UNP 34-144
-TARGETS = {
-    # C10 myosin face as positions (auth-1180): 4,5,10,13,19,20,21,23,25,28,29,31,43-53(subset),55,61,62,64,66,78
-    "c10":  (C10, {4,5,10,13,19,20,21,23,25,28,29,31,43,44,45,46,48,49,50,51,52,53,55,61,62,64,66,78},
-             "myosin face"),
-    "seq1": (SEQ1, set(range(44, 81)), "flexible insert"),   # seq1 ~44-80 Pro/acidic insert
-    # CEACAM5 N-domain (2QSQ chain A, receptor numbered UNP 34-144; position = UNP-33).
-    # Default ROI = the crystal homodimer / self-adhesion face. For the glycan check run
-    # with ROI="71,82" ROI_NAME="N-glycan Asn104/Asn115".
-    "cea5n": (CEA5N, {30,31,32,33,34,35,39,40,41,42,45,47,48,49,50,55,57,58,59,60,
-                      90,92,93,94,95,96,98,100}, "homodimer face"),
-}
-TARGET = os.environ.get("TARGET", "c10")
-if TARGET not in TARGETS:
-    print(f"unknown TARGET={TARGET}; choose from {list(TARGETS)}"); sys.exit(1)
-TSEQ, ROI_DEF, ROI_NAME_DEF = TARGETS[TARGET]
-
 def parse_roi(s):
     out = set()
     for tok in s.replace(" ", "").split(","):
@@ -80,6 +64,31 @@ def parse_roi(s):
         else:
             out.add(int(tok))
     return out
+
+A3B3 = ("LPKPSISSNNSKPVEDKDAVAFTCEPEAQNTTYLWWVNGQSLPVSPRLQLSNGNRTLTLFNVTRNDARAYVCGIQNS"
+        "VSANRSDPVTLDVLYGPDTPIISPPDSSYLSGANLNLSCHSASNPSPQYSWRINGIPQQHTQVLFIAKITPNNNGTY"
+        "ACFVSNLATGRNNSIVKSITVSA")  # CEACAM5 A3-B3, 8BW0 chain C, UNP 500-676
+TARGETS = {
+    # C10 myosin face as positions (auth-1180): 4,5,10,13,19,20,21,23,25,28,29,31,43-53(subset),55,61,62,64,66,78
+    "c10":  (C10, {4,5,10,13,19,20,21,23,25,28,29,31,43,44,45,46,48,49,50,51,52,53,55,61,62,64,66,78},
+             "myosin face"),
+    "seq1": (SEQ1, set(range(44, 81)), "flexible insert"),   # seq1 ~44-80 Pro/acidic insert
+    # CEACAM5 N-domain (2QSQ chain A, receptor numbered UNP 34-144; position = UNP-33).
+    # Default ROI = the crystal homodimer / self-adhesion face. For the glycan check run
+    # with ROI="71,82" ROI_NAME="N-glycan Asn104/Asn115".
+    # CEACAM5 A3-B3 (receptor UNP 500-676; position = UNP-499). ROI = the GLYCAN SHADOW
+    # (within 8 A of any of the 8 sequon Asn), so for this target a HIGH overlap means the
+    # design is REJECTED - it would sit under a sugar the pipeline never modelled.
+    "cea5a3b3": (A3B3, parse_roi("1-4,7-11,13,16-23,25-26,28-35,42,46-63,66,72-76,78-83,94,"
+                                 "100-101,104-107,110-116,129-131,139-143,146-154,157-160,"
+                                 "164-168,172-177"), "glycan shadow (REJECT if high)"),
+    "cea5n": (CEA5N, {30,31,32,33,34,35,39,40,41,42,45,47,48,49,50,55,57,58,59,60,
+                      90,92,93,94,95,96,98,100}, "homodimer face"),
+}
+TARGET = os.environ.get("TARGET", "c10")
+if TARGET not in TARGETS:
+    print(f"unknown TARGET={TARGET}; choose from {list(TARGETS)}"); sys.exit(1)
+TSEQ, ROI_DEF, ROI_NAME_DEF = TARGETS[TARGET]
 
 ROI = parse_roi(os.environ["ROI"]) if os.environ.get("ROI") else ROI_DEF
 ROI_NAME = os.environ.get("ROI_NAME") or ROI_NAME_DEF
