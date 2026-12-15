@@ -34,8 +34,10 @@ os.makedirs(OUT, exist_ok=True)
 st = gemmi.read_structure(SRC)
 st.setup_entities()
 binder = st[0][0]                      # converter writes the binder FIRST
-print("source %s: binder chain %s, %d res (%d..%d)"
-      % (SRC, binder.name, len(binder), binder[0].seqid.num, binder[len(binder) - 1].seqid.num))
+src_target = st[0][1]                  # the target AS POSED in this complex
+print("source %s: binder chain %s, %d res (%d..%d); source target chain %s, %d res"
+      % (SRC, binder.name, len(binder), binder[0].seqid.num, binder[len(binder) - 1].seqid.num,
+         src_target.name, len(src_target)))
 
 made = []
 for tag, fn in (("cc5", "ceacam5_n_receptor.pdb"),
@@ -44,6 +46,14 @@ for tag, fn in (("cc5", "ceacam5_n_receptor.pdb"),
     rec = gemmi.read_structure(os.path.join(RECDIR, fn))
     rec.setup_entities()
     tgt = rec[0][0]
+    # CRITICAL: superpose onto the target AS POSED IN THE SOURCE COMPLEX, not onto the
+    # receptor file. BoltzGen writes its own coordinate frame, so a receptor-frame target
+    # would sit tens of A away from the binder and AF2 would silently re-dock instead of
+    # scoring the designed pose (seen as target_aligned_rmsd ~56 in the first attempt).
+    sup = gemmi.calculate_superposition(src_target.get_polymer(), tgt.get_polymer(),
+                                        gemmi.PolymerType.PeptideL, gemmi.SupSelect.CaP)
+    tgt.get_polymer().transform_pos_and_adp(sup.transform)
+    print("    superposed on source target: CA-RMSD %.2f A over %d pairs" % (sup.rmsd, sup.count))
     out = gemmi.Structure()
     out.add_model(gemmi.Model("1"))
     out[0].add_chain(binder)           # binder first, chain name kept
