@@ -250,6 +250,22 @@ def main(argv):
         print(__doc__)
         return 2
     cfg = json.load(open(argv[0]))
+    cfgdir = os.path.dirname(os.path.abspath(argv[0]))
+
+    def resolve(path):
+        """Find an input whether the job ran from the repo root, from ~/rfd, or
+        anywhere else: try the path as given, then relative to the config file,
+        then relative to the config's parent."""
+        tried = []
+        for cand in (path, os.path.join(cfgdir, path),
+                     os.path.join(cfgdir, os.path.basename(path)),
+                     os.path.join(os.path.dirname(cfgdir), path)):
+            tried.append(cand)
+            if os.path.exists(cand):
+                return cand
+        raise SystemExit("ERROR: cannot find input %r. Tried:\n  %s"
+                         % (path, "\n  ".join(tried)))
+
     outdir = argv[1] if len(argv) > 1 else cfg.get("outdir", "reassemble_out")
     os.makedirs(outdir, exist_ok=True)
     rng = random.Random(cfg.get("seed", 0))
@@ -257,6 +273,8 @@ def main(argv):
     a = cfg["anchor"]
     m = cfg["mobile"]
     j = cfg["junction"]
+    a["file"] = resolve(a["file"])
+    m["file"] = resolve(m["file"])
     anchor = read_pdb(a["file"], a.get("offset", 0), a.get("keep"))
     mobile = read_pdb(m["file"], m.get("offset", 0), m.get("keep"), m.get("chain"))
     if not anchor or not mobile:
