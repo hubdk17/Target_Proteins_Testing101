@@ -11,6 +11,8 @@
 #
 # SCORES is optional; given, the boundary call runs first so the cores and
 # linkers in the config can be checked against what the fold actually supports.
+# REF is optional; given, each model is compared to a known arrangement, e.g.
+#   REF=scripts/reassemble/reference/3kmd_dbd_tetramer.pdb
 
 #SBATCH --job-name=reassemble
 #SBATCH --partition=defq
@@ -45,6 +47,13 @@ fi
 
 echo "===== assembly ====="
 "$PY" -I scripts/reassemble/81_assemble.py "$CFG" "$OUT"
+
+if [ -n "${REF:-}" ]; then
+  echo
+  echo "===== arrangement vs a known reference ====="
+  "$PY" -I scripts/reassemble/83_compare_arrangement.py "$REF" "$OUT"/*.pdb \
+    | tee "$OUT/arrangement_vs_reference.txt"
+fi
 
 echo
 echo "===== junction scorecard ====="
