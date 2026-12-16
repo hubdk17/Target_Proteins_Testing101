@@ -1,0 +1,57 @@
+#!/bin/bash
+# Run the domain-reassembly layer: boundary call + assembly + scorecard.
+# CPU only, no GPU, seconds of work - but it still goes through Slurm, because
+# nothing runs on the login node.
+#
+# Usage (submit from ~/rfd):
+#   cd ~/rfd
+#   CFG=scripts/reassemble/p53_assembly.json \
+#   SCORES=scripts/results/af_p53_full/p53_full_1-393_scores_rank_001_alphafold2_ptm_model_1_seed_000.json \
+#   OUT=reassembly/p53 sbatch --job-name=p53asm scripts/reassemble/82_reassemble.sbatch
+#
+# SCORES is optional; given, the boundary call runs first so the cores and
+# linkers in the config can be checked against what the fold actually supports.
+
+#SBATCH --job-name=reassemble
+#SBATCH --partition=defq
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=8G
+#SBATCH --time=00:20:00
+#SBATCH --exclude=dgxanode03
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+
+set -euo pipefail
+CFG="${CFG:?set CFG=<assembly config json>}"
+OUT="${OUT:-reassembly/out}"
+SCORES="${SCORES:-}"
+
+mkdir -p logs "$OUT"
+PY=$(command -v python3 || true)
+if [ -z "$PY" ]; then PY="$HOME/rfd/localcolabfold/.pixi/envs/default/bin/python3"; fi
+test -x "$PY" || { echo "no python3 found on $(hostname)"; exit 1; }
+
+echo "node=$(hostname)  job=${SLURM_JOB_ID}  python=$PY"
+echo "config=$CFG  outdir=$OUT  start=$(date)"
+echo
+
+if [ -n "$SCORES" ]; then
+  echo "===== boundary call ====="
+  "$PY" -I scripts/reassemble/80_boundaries.py "$SCORES" | tee "$OUT/boundaries.txt"
+  echo
+fi
+
+echo "===== assembly ====="
+"$PY" -I scripts/reassemble/81_assemble.py "$CFG" "$OUT"
+
+echo
+echo "===== junction scorecard ====="
+cat "$OUT/junction_scorecard.tsv"
+echo
+echo "===== ensemble summary ====="
+cat "$OUT/ensemble_summary.tsv"
+echo "=== done $(date) ==="
+# Success is the model files plus this scorecard, never the Slurm state.
+echo "models in $OUT: $(ls "$OUT"/*.pdb 2>/dev/null | wc -l)"

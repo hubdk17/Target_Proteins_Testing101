@@ -1,0 +1,25 @@
+{
+  "name": "p53_asm",
+  "seed": 7,
+  "n_models": 20,
+  "max_tries": 4000,
+  "tries_per_chain": 200,
+  "clash_cutoff": 3.0,
+  "ca_prefilter": 5.0,
+  "anchor": {
+    "file": "reassemble/inputs/od_tetramer.pdb",
+    "offset": 318,
+    "keep": [326, 355]
+  },
+  "mobile": {
+    "file": "reassemble/inputs/dbd_monomer.pdb",
+    "offset": 93,
+    "chain": "A",
+    "keep": [95, 293]
+  },
+  "junction": {
+    "from_mobile": 293,
+    "to_anchor": 326,
+    "n_bonds": 33
+  }
+}
