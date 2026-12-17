@@ -1,0 +1,38 @@
+# BoltzGen - de novo binder vs the CEACAM5 A3 domain ALONE (UNP 500-591), WHOLE SURFACE.
+#
+# Why this domain: the N-domain run (oncoflow/ceacam5_n_bindany.yaml) produced a real,
+# sequence-specific binder (cea5n_00, gate-3 8.70, decoys 26.7/25.5) that scores just as
+# well on CEACAM1 (7.94) - i.e. pan-CEACAM and useless for tumour targeting. Only 5 exposed
+# N-domain residues differ from BOTH CEACAM1 and CEACAM6 and they are 10-33 A apart, so no
+# specific epitope can sit there. A3-B3 is the domain tusamitamab was raised against, and
+# CEACAM6 has no A3-B3 at all.
+#
+# Why A3 alone: the 60-design A3-B3 run scored 25.9-28.0 across ALL 60 (zero passers, no
+# spread) with pae_target 5.6-6.6 and target_aligned_rmsd 10-46 A everywhere - the signature
+# of a target our RIGID-target gate cannot hold, not of 60 bad binders. A3 and B3 share only
+# 39 CA-CA contacts under 10 A (boundary found by minimum cross-contacts at residue 592), so
+# they are two loosely coupled Ig domains on a hinge. A3 is the membrane-DISTAL of the pair.
+#
+# Target: 8BW0 chain C (cryo-EM 3.11 A, tusamitamab Fab complex), protein only, auth
+#   numbering = UniProt P06731 500-676, 177 res, gapless. Fab and glycans dropped.
+# CAUTION this domain carries EIGHT N-glycosylation sequons (UNP 508,529,553,560,580,612,
+#   650,665 = positions 9,30,54,61,81,113,151,166). Within 8 A of a sequon that is 105 of
+#   177 residues, so most of the surface is under sugar in vivo and our pipeline models none
+#   of it. Filter every design through 73_binder_footprint.sbatch TARGET=cea5a3b3, whose
+#   default ROI IS the glycan shadow: here a HIGH overlap is a REJECTION, the opposite of
+#   how the N-domain ROIs were read.
+#
+# Run (from ~/rfd/scripts, after checkout+pull):
+#   SPEC=oncoflow/ceacam5_a3_bindany.yaml N=20 STEPS="design inverse_folding folding" \
+#     sbatch model/bg_run.sbatch
+#
+entities:
+  - protein:
+      id: B
+      sequence: 60..100
+
+  - file:
+      path: /home/dakshcsed/rfd/scripts/oncoflow/ceacam5_a3_receptor.pdb
+      include:
+        - chain:
+            id: A
