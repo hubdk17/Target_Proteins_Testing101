@@ -27,7 +27,7 @@ entities:
 
   # Target receptor, held rigid (absolute path; bg_run.sbatch runs from the spec's folder).
   - file:
-      path: /home/dakshcsed/rfd/scripts/oncoflow/ceacam5_n_receptor.pdb
+      path: /home/dakshcsed/rfd/scripts_onco/oncoflow/ceacam5_n_receptor.pdb
       include:
         - chain:
             id: A

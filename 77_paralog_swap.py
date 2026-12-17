@@ -27,7 +27,7 @@ import gemmi
 ROOT = os.path.expanduser("~/rfd")
 SRC = os.environ.get("SRC", os.path.join(ROOT, "cplx_in/cea5n/cea5n_00.pdb"))
 SET = os.environ.get("SET", "cea5n_para")
-RECDIR = os.environ.get("RECDIR", os.path.join(ROOT, "scripts/oncoflow"))
+RECDIR = os.environ.get("RECDIR", os.path.join(ROOT, "scripts_onco/oncoflow"))
 OUT = os.path.join(ROOT, "cplx_in", SET)
 os.makedirs(OUT, exist_ok=True)
 

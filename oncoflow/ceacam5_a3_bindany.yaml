@@ -32,7 +32,7 @@ entities:
       sequence: 60..100
 
   - file:
-      path: /home/dakshcsed/rfd/scripts/oncoflow/ceacam5_a3_receptor.pdb
+      path: /home/dakshcsed/rfd/scripts_onco/oncoflow/ceacam5_a3_receptor.pdb
       include:
         - chain:
             id: A

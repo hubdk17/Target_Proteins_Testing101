@@ -25,6 +25,10 @@
 
 set -uo pipefail
 VENV=$HOME/rfd/venv_boltzgen
+# Which clone of this repo to read the spec from. Each workstream should use its OWN clone:
+# a sibling thread's `git checkout` between submit and run makes the spec vanish mid-job
+# (seen 2026-12-17: FileNotFoundError on the spec basename after the design step).
+REPO="${REPO:-$HOME/rfd/scripts}"
 SPEC="${SPEC:-mdm2_blind/mdm2_bindany.yaml}"
 N="${N:-20}"
 PROTO="${PROTO:-protein-anything}"
@@ -41,12 +45,12 @@ STAMP=$(date +%m%d_%H%M)
 OUT="${OUT:-$HOME/rfd/outputs/bg_$(basename ${SPEC%.yaml})_${STAMP}}"
 
 test -f "$VENV/bin/activate" || { echo "venv_boltzgen missing"; exit 1; }
-test -f "$HOME/rfd/scripts/$SPEC" || { echo "spec $SPEC missing (git pull?)"; exit 1; }
+test -f "$REPO/$SPEC" || { echo "spec $SPEC missing under $REPO (git pull?)"; exit 1; }
 source "$VENV/bin/activate"
-cd "$HOME/rfd/scripts/$(dirname "$SPEC")"
+cd "$REPO/$(dirname "$SPEC")"
 SPECFILE="$(basename "$SPEC")"
 
-echo "node: $(hostname)  job: $SLURM_JOB_ID  spec=$SPECFILE N=$N proto=$PROTO"
+echo "node: $(hostname)  job: $SLURM_JOB_ID  spec=$SPECFILE N=$N proto=$PROTO repo=$REPO"
 echo "out=$OUT"
 nvidia-smi --query-gpu=name --format=csv,noheader
 python -c "import torch;print('torch',torch.__version__,'cuda avail',torch.cuda.is_available())"
