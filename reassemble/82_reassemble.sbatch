@@ -13,6 +13,9 @@
 # linkers in the config can be checked against what the fold actually supports.
 # REF is optional; given, each model is compared to a known arrangement, e.g.
 #   REF=scripts/reassemble/reference/3kmd_dbd_tetramer.pdb
+# REACH=1 runs the reachability docking (a couple of minutes on one core).
+# N_MODELS / SEED / MAX_TRIES override the config without editing it.
+# STRIDE thins the residues used by the comparison (4 is safe, and much faster).
 
 #SBATCH --job-name=reassemble
 #SBATCH --partition=defq
@@ -20,7 +23,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
-#SBATCH --time=00:20:00
+#SBATCH --time=00:40:00
 #SBATCH --exclude=dgxanode03
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --error=logs/%x_%j.err
@@ -51,8 +54,15 @@ echo "===== assembly ====="
 if [ -n "${REF:-}" ]; then
   echo
   echo "===== arrangement vs a known reference ====="
-  "$PY" -I scripts/reassemble/83_compare_arrangement.py "$REF" "$OUT"/*.pdb \
+  "$PY" -I scripts/reassemble/83_compare_arrangement.py --stride "${STRIDE:-1}" "$REF" "$OUT"/*.pdb \
     | tee "$OUT/arrangement_vs_reference.txt"
+fi
+
+if [ -n "${REACH:-}" ]; then
+  echo
+  echo "===== reachability of the reference arrangement ====="
+  "$PY" -I scripts/reassemble/84_reachability.py "$CFG" "$OUT" \
+    | tee "$OUT/reachability.txt"
 fi
 
 echo

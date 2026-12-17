@@ -27,5 +27,20 @@
     "from_mobile": 293,
     "to_anchor": 326,
     "n_bonds": 33
+  },
+  "reachability": {
+    "reference": "reference/3kmd_dbd_tetramer.pdb",
+    "ref_keep": [
+      95,
+      291
+    ],
+    "ref_attach": 291,
+    "anchor_attach": 326,
+    "n_bonds": 35,
+    "clash_ca": 6.0,
+    "clash_heavy": 3.0,
+    "restarts": 200,
+    "steps": 2000,
+    "seed": 11
   }
 }

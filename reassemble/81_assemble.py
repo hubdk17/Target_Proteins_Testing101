@@ -268,6 +268,14 @@ def main(argv):
 
     outdir = argv[1] if len(argv) > 1 else cfg.get("outdir", "reassemble_out")
     os.makedirs(outdir, exist_ok=True)
+    # env overrides so one config can drive runs of different size without
+    # editing the file (N_MODELS=500 SEED=23 ...)
+    if os.environ.get("N_MODELS"):
+        cfg["n_models"] = int(os.environ["N_MODELS"])
+    if os.environ.get("SEED"):
+        cfg["seed"] = int(os.environ["SEED"])
+    if os.environ.get("MAX_TRIES"):
+        cfg["max_tries"] = int(os.environ["MAX_TRIES"])
     rng = random.Random(cfg.get("seed", 0))
 
     a = cfg["anchor"]
@@ -336,6 +344,7 @@ def main(argv):
                 if p:
                     ca_grid.add(p)
         placed, rows, ok = {}, [], True
+        placed_ca = [p for ch2 in chains for p in anchor_ca[ch2].values() if p]
         for ch in chains:
             target = anchor_ca[ch].get(j["to_anchor"])
             if target is None:
@@ -357,15 +366,15 @@ def main(argv):
                 if mind < clash_cut:
                     att["heavy"] += 1
                     continue
-                exact = True
-                if mind > 1e8:  # no atom inside one grid shell; widen for the record
-                    pairs = [grid.min_dist_expand(p) for p in newx]
-                    mind = min(d for d, _ in pairs)
-                    # a non-exact query returns the search radius as a lower
-                    # bound, so the overall minimum is exact whenever it is
-                    # smaller than that radius
-                    exact = mind < 8 * grid.cell - 1e-9
-                got = (R, shift, r_gap, newx, cas, mind if exact else -mind)
+                if mind > 1e8:
+                    # Nothing within one grid shell: the copy is nowhere near
+                    # anything. Expanding the heavy-atom search would cost more
+                    # than the whole run, so record the CA-level separation
+                    # instead and flag it by sign. A negative value in the
+                    # scorecard therefore means "no contact; distance is the
+                    # closest CA-CA approach, not the closest heavy atom".
+                    mind = -min(min(dist(p, q) for q in placed_ca) for p in cas)
+                got = (R, shift, r_gap, newx, cas, mind)
                 break
             if got is None:
                 ok = False
@@ -378,6 +387,7 @@ def main(argv):
             placed[ch] = res
             grid.add_all(newx)
             ca_grid.add_all(cas)
+            placed_ca.extend(cas)
             rows.append((ch, r_gap, saw_percentile(tab, r_gap), hard_max, mind,
                          dist(centroid(cas), centroid([p for p in anchor_ca[ch].values() if p]))))
         if not ok:

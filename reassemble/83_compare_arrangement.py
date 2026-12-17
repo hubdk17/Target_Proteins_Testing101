@@ -25,7 +25,12 @@ A large RMSD across the whole ensemble is a real result, not a failure: it says
 random legal placement does not stumble onto the biological arrangement, and so
 the layer needs a term that steers rather than only filters.
 
-  python3 reassemble/83_compare_arrangement.py <reference.pdb> <model.pdb> [more models...]
+  python3 reassemble/83_compare_arrangement.py [--stride N] <reference.pdb> <model.pdb> ...
+
+--stride subsamples the residues used (every Nth). The arrangement RMSD is a
+rigid-body quantity, so a stride of 4 changes it by a few hundredths of an
+angstrom and makes a 500-model ensemble affordable. Checked, not assumed:
+compare a small ensemble at stride 1 and 4 before trusting it on a big one.
 
 Stdlib only.
 """
@@ -110,6 +115,20 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
+    stride = 1
+    args = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--stride":
+            stride = int(argv[i + 1])
+            i += 2
+            continue
+        args.append(argv[i])
+        i += 1
+    argv = args
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
     ref_path, models = argv[0], argv[1:]
     ref = read_ca(ref_path)
     if len(ref) != 4:
@@ -119,13 +138,13 @@ def main(argv):
     first = read_ca(models[0])
     common = set.intersection(*[set(v) for v in ref.values()],
                               *[set(v) for v in first.values()])
-    resids = sorted(common)
+    resids = sorted(common)[::stride]
     if len(resids) < 50:
         print("ERROR: only %d residues shared between reference and model" % len(resids))
         return 1
     print("# reference  %s (chains %s)" % (ref_path, ",".join(sorted(ref))))
-    print("# comparing on %d residues shared by both: %d-%d"
-          % (len(resids), resids[0], resids[-1]))
+    print("# comparing on %d residues shared by both: %d-%d (stride %d)"
+          % (len(resids), resids[0], resids[-1], stride))
     print("# all 24 chain assignments tried per model; best reported")
 
     ref_keys = sorted(ref)
