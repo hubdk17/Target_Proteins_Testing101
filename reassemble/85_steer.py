@@ -45,6 +45,22 @@ R0, NU, GCL = 1.927, 0.598, 0.28
 MAX_BOND = 3.8
 
 
+def saw_quantile(frac, n_bonds, steps=1200):
+    """The span below which `frac` of a disordered chain's end-to-end distances lie."""
+    R = R0 * (n_bonds ** NU)
+    delta = 1.0 / (1.0 - NU)
+    top = 4.0 * R
+    xs = [top * i / steps for i in range(1, steps + 1)]
+    ps = [(x / R) ** (2.0 + GCL) * math.exp(-((x / R) ** delta)) for x in xs]
+    tot = sum(ps)
+    acc = 0.0
+    for x, p in zip(xs, ps):
+        acc += p / tot
+        if acc >= frac:
+            return x
+    return top
+
+
 def saw_percentile(r, n_bonds, steps=600):
     """Where a span sits in the end-to-end distribution of a disordered chain."""
     R = R0 * (n_bonds ** NU)
@@ -241,10 +257,43 @@ def main(argv):
     mob_origin = centroid(mob_all_ca)
     mob_att = [xyz for n, xyz, _ in mob[j["from_mobile"]] if n == "CA"][0]
 
+    mob_score_ca_at_origin = ca_list(mob, scoring_res)
     ref_score = {c: ca_list(ref[c], scoring_res) for c in ref_keys}
     ref_target = [p for c in ref_keys for p in ref_score[c]]
     ref_cen = [centroid(ref_score[c]) for c in ref_keys]
     ref_fp = sorted(dist(p, q) for p, q in itertools.combinations(ref_cen, 2))
+
+    # Crosslink-style restraints, drawn from the reference: specific residue
+    # pairs between different domains whose CA-CA distance is within reach of a
+    # real crosslinker. Lysines are preferred because that is what DSS and its
+    # relatives react with. The restraint VALUES come from the reference, but
+    # the reference arrangement itself is never in the objective.
+    xmax = st.get("xlink_max", 30.0)
+    lys = [r for r in sorted(mob)
+           if any(rn == "LYS" for _, _, rn in mob[r])]
+    pool_res = lys if len(lys) >= 8 else sorted(mob)
+    cand = []
+    for ci, cj in itertools.combinations(range(len(ref_keys)), 2):
+        a_ch, b_ch = ref_keys[ci], ref_keys[cj]
+        for ra in pool_res:
+            if ra not in ref[a_ch]:
+                continue
+            pa = [x for n, x, _ in ref[a_ch][ra] if n == "CA"]
+            if not pa:
+                continue
+            for rb in pool_res:
+                if rb not in ref[b_ch]:
+                    continue
+                pb = [x for n, x, _ in ref[b_ch][rb] if n == "CA"]
+                if not pb:
+                    continue
+                d = dist(pa[0], pb[0])
+                if d <= xmax:
+                    cand.append((a_ch, ra, b_ch, rb, d))
+    rng_x = random.Random(st.get("xlink_seed", 3))
+    rng_x.shuffle(cand)
+    xl_res = [r for r in pool_res if any(n == "CA" for n, _, _ in mob[r])]
+    mob_xl_ca = ca_list(mob, xl_res)
 
     print("anchor chains %s; mobile residues %d-%d; scoring on %d residues (stride %d)"
           % (",".join(chains), min(mob), max(mob), len(scoring_res), stride))
@@ -252,6 +301,26 @@ def main(argv):
     print("  " + "  ".join("%.1f" % x for x in ref_fp))
     print("linker %d bonds, fully extended %.1f A; clash cutoff %.1f A"
           % (nb, hard_max, clash_cut))
+    r90 = saw_quantile(0.90, nb)
+    gap_w = st.get("gap_penalty", 1.0)
+    print("linker plausibility: spans beyond %.1f A (90th percentile) cost %.1f per A"
+          % (r90, gap_w))
+    print("crosslink pool: %d residue pairs within %.0f A in the reference%s"
+          % (len(cand), xmax, " (lysines only)" if pool_res is lys else ""))
+    print()
+
+    # The floor: how good could ANY arrangement be? Place one copy of the domain
+    # optimally on each reference chain. That is the best this layer could ever
+    # score, and it is limited only by how well our domain model matches the
+    # crystal. 84_reachability.py separately showed such an arrangement is
+    # compatible with the anchor, so the floor is achievable, not hypothetical.
+    floor = [superpose_rmsd(mob_score_ca_at_origin, ref_score[c]) for c in ref_keys]
+    print("FLOOR: our domain model fits the reference chains at %s A"
+          % " ".join("%.2f" % x for x in floor))
+    print("  -> an ideal arrangement scores about %.1f A. Any arm that lands far above"
+          % (sum(floor) / len(floor)))
+    print("     this is limited by the OPTIMISER, not by its restraints. Read the arms")
+    print("     against this number first.")
     print()
 
     base_grid = Grid(max(clash_cut, 3.0) * 1.3)
@@ -264,7 +333,7 @@ def main(argv):
 
     def build(params, full=False):
         """params: one (quaternion, translation) per chain. None if illegal."""
-        score_ca, cens, gaps, heavies = {}, [], [], {}
+        score_ca, cens, gaps, heavies, xl_ca = {}, [], [], {}, {}
         grid = Grid(ca_cut * 1.2)
         grid.add_all(anchor_ca_all)
         for idx, c in enumerate(chains):
@@ -280,6 +349,7 @@ def main(argv):
             sc = apply_all(mob_score_ca, R, mob_origin, t)
             score_ca[c] = sc
             cens.append(centroid(sc))
+            xl_ca[c] = dict(zip(xl_res, apply_all(mob_xl_ca, R, mob_origin, t)))
             grid.add_all(cas)
             if full:
                 heavies[c] = apply_all(mob_heavy, R, mob_origin, t)
@@ -298,8 +368,32 @@ def main(argv):
                                     if d < worst:
                                         worst = d
                 hg.add_all(heavies[c])
-            return score_ca, cens, gaps, (worst if worst < 1e8 else None)
-        return score_ca, cens, gaps
+            return score_ca, cens, gaps, (worst if worst < 1e8 else None), xl_ca
+        return score_ca, cens, gaps, xl_ca
+
+    def gap_cost(gaps):
+        return gap_w * sum(max(0.0, g - r90) for g in gaps) / len(gaps)
+
+    def xl_cost(ca_by_chain, restraints):
+        """Mean absolute restraint violation, under the best copy labelling.
+
+        A crosslink on a homotetramer cannot tell the copies apart, so the best
+        assignment is used rather than assuming we know which copy is which.
+        """
+        best = None
+        for pm in itertools.permutations(chains):
+            mapping = dict(zip(ref_keys, pm))
+            tot = 0.0
+            for a_ch, ra, b_ch, rb, d0 in restraints:
+                pa = ca_by_chain[mapping[a_ch]].get(ra)
+                pb = ca_by_chain[mapping[b_ch]].get(rb)
+                if pa is None or pb is None:
+                    return None
+                tot += abs(dist(pa, pb) - d0)
+            v = tot / len(restraints)
+            if best is None or v < best:
+                best = v
+        return best
 
     def fp_cost(cens):
         fp = sorted(dist(p, q) for p, q in itertools.combinations(cens, 2))
@@ -351,7 +445,16 @@ def main(argv):
             grid.add_all(got[2])
         return params
 
-    def run(mode, restarts, steps):
+    def cost_of(mode, sc, cens, gaps, xlc, perm, restraints):
+        gp = gap_cost(gaps)
+        if mode == "fingerprint":
+            return fp_cost(cens) + gp
+        if mode == "oracle":
+            return arrangement_rmsd(sc, perm) + gp
+        v = xl_cost(xlc, restraints)
+        return None if v is None else v + gp
+
+    def run(mode, restarts, steps, restraints=None):
         best = None
         for _ in range(restarts):
             params = random_start()
@@ -361,7 +464,7 @@ def main(argv):
             start_chk = build(params, full=True)
             if start_chk is not None and start_chk[3] is not None and start_chk[3] < clash_cut:
                 continue
-            sc, cens, gaps = built
+            sc, cens, gaps, xlc = built
             perm = None
             if mode == "oracle":
                 best_r, perm = None, None
@@ -369,7 +472,9 @@ def main(argv):
                     r = superpose_rmsd([p for c in pm for p in sc[c]], ref_target)
                     if best_r is None or r < best_r:
                         best_r, perm = r, pm
-            cur = fp_cost(cens) if mode == "fingerprint" else arrangement_rmsd(sc, perm)
+            cur = cost_of(mode, sc, cens, gaps, xlc, perm, restraints)
+            if cur is None:
+                continue
             step_t, step_q = 5.0, 0.3
             for it in range(steps):
                 k = rng.randrange(len(chains))
@@ -380,8 +485,10 @@ def main(argv):
                 nb_built = build(cand)
                 if nb_built is None:
                     continue
-                sc2, cens2, gaps2 = nb_built
-                val = fp_cost(cens2) if mode == "fingerprint" else arrangement_rmsd(sc2, perm)
+                sc2, cens2, gaps2, xlc2 = nb_built
+                val = cost_of(mode, sc2, cens2, gaps2, xlc2, perm, restraints)
+                if val is None:
+                    continue
                 if val < cur:
                     # The CA test is only a proxy - two CA atoms 6 A apart can
                     # still have overlapping side chains. So any move that would
@@ -401,12 +508,17 @@ def main(argv):
                 best = (cur, rmsd, fpc, max(gaps), params)
         return best
 
+    arms = [("fingerprint", st.get("restarts", 8), None)]
+    for k in st.get("xlink_counts", [2, 4, 8, 16]):
+        if len(cand) >= k:
+            arms.append(("xlink", st.get("restarts", 8), cand[:k]))
+    arms.append(("oracle", st.get("oracle_restarts", 8), None))
+
     results = {}
-    for mode, restarts, steps in (
-            ("fingerprint", st.get("restarts", 12), st.get("steps", 600)),
-            ("oracle", st.get("oracle_restarts", 6), st.get("steps", 600))):
-        print("=== steering on: %s ===" % mode)
-        r = run(mode, restarts, steps)
+    for mode, restarts, restraints in arms:
+        label = mode if restraints is None else "%s x%d" % (mode, len(restraints))
+        print("=== steering on: %s ===" % label)
+        r = run(mode, restarts, st.get("steps", 400), restraints)
         if r is None:
             print("  no legal starting arrangement found\n")
             continue
@@ -420,7 +532,16 @@ def main(argv):
         print("  closest heavy-atom approach %s"
               % ("%.2f A" % clearance if clearance else "beyond the search radius"))
         print()
-        results[mode] = (fpc, rmsd)
+        results[label] = (fpc, rmsd)
+
+    print("SUMMARY - arrangement RMSD against the reference (never in any objective")
+    print("except the oracle arm), lower is better:")
+    print("  %-18s %s" % ("restraint set", "arrangement RMSD (A)"))
+    print("  %-18s %.2f" % ("ideal (floor)", sum(floor) / len(floor)))
+    print("  %-18s %.2f" % ("none (500 random)", 24.76))
+    for label in results:
+        print("  %-18s %.2f" % (label, results[label][1]))
+    print()
 
     if "fingerprint" in results and "oracle" in results:
         fp_rmsd = results["fingerprint"][1]

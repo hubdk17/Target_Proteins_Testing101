@@ -47,8 +47,18 @@
     "seed": 5,
     "stride": 8,
     "restarts": 8,
-    "oracle_restarts": 8,
-    "steps": 400,
-    "ca_cut": 6.0
+    "oracle_restarts": 10,
+    "steps": 500,
+    "ca_cut": 6.0,
+    "xlink_max": 30.0,
+    "xlink_seed": 3,
+    "xlink_counts": [
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "gap_penalty": 1.0
   }
 }
