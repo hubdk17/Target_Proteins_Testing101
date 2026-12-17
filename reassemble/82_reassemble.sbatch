@@ -14,6 +14,7 @@
 # REF is optional; given, each model is compared to a known arrangement, e.g.
 #   REF=scripts/reassemble/reference/3kmd_dbd_tetramer.pdb
 # REACH=1 runs the reachability docking (a couple of minutes on one core).
+# STEER=1 runs the steering experiment (about a minute).
 # N_MODELS / SEED / MAX_TRIES override the config without editing it.
 # STRIDE thins the residues used by the comparison (4 is safe, and much faster).
 
@@ -63,6 +64,12 @@ if [ -n "${REACH:-}" ]; then
   echo "===== reachability of the reference arrangement ====="
   "$PY" -I scripts/reassemble/84_reachability.py "$CFG" "$OUT" \
     | tee "$OUT/reachability.txt"
+fi
+
+if [ -n "${STEER:-}" ]; then
+  echo
+  echo "===== steering: how much do weak restraints determine? ====="
+  "$PY" -I scripts/reassemble/85_steer.py "$CFG" "$OUT" | tee "$OUT/steering.txt"
 fi
 
 echo

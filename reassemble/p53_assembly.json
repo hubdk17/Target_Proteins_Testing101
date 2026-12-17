@@ -42,5 +42,13 @@
     "restarts": 200,
     "steps": 2000,
     "seed": 11
+  },
+  "steer": {
+    "seed": 5,
+    "stride": 8,
+    "restarts": 8,
+    "oracle_restarts": 8,
+    "steps": 400,
+    "ca_cut": 6.0
   }
 }
