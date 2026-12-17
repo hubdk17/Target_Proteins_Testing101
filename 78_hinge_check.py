@@ -11,7 +11,8 @@ chain three ways - whole chain, domain 1 only, domain 2 only - and prints all th
   whole large + domains also large => the target really did distort or the binder dragged it.
 
   SET=cea5a3b3 SPLIT=592 DESIGNS="cea5a3b3_00 cea5a3b3_16" python3 scripts/78_hinge_check.py
-Env: SET, SPLIT (first residue of domain 2), DESIGNS (empty = all), TARGET_LEN.
+Env: SET, SPLIT (first residue of domain 2, in the INPUT complex's numbering), DESIGNS
+(empty = all), TARGET_LEN.
 """
 import glob
 import os
@@ -40,17 +41,22 @@ def target_chain(path):
 
 
 def cas(chain, lo=None, hi=None):
+    """CA positions keyed by POSITION IN THE CHAIN (1-based), not by residue number.
+    predict.py renumbers its output from 1 whatever the input said, so matching on
+    seqid.num returns an empty intersection - that is what the first run of this
+    script hit (0/0/0 matched CAs). Chain order is the only stable key."""
     out = {}
+    i = 0
     for r in chain:
         a = r.find_atom("CA", "*")
         if a is None:
             continue
-        n = r.seqid.num
-        if lo is not None and n < lo:
+        i += 1
+        if lo is not None and i < lo:
             continue
-        if hi is not None and n > hi:
+        if hi is not None and i > hi:
             continue
-        out[n] = a.pos
+        out[i] = a.pos
     return out
 
 
@@ -76,9 +82,12 @@ for d in DES:
     if ti is None or to is None:
         print("%-18s no %d-residue target chain found" % (d, TARGET_LEN))
         continue
+    # SPLIT is given as a residue number in the INPUT's numbering; convert to a position.
+    first = next(r.seqid.num for r in ti if r.find_atom("CA", "*"))
+    psplit = SPLIT - first + 1
     rw, nw = rmsd(cas(ti), cas(to))
-    r1, n1 = rmsd(cas(ti, hi=SPLIT - 1), cas(to, hi=SPLIT - 1))
-    r2, n2 = rmsd(cas(ti, lo=SPLIT), cas(to, lo=SPLIT))
+    r1, n1 = rmsd(cas(ti, hi=psplit - 1), cas(to, hi=psplit - 1))
+    r2, n2 = rmsd(cas(ti, lo=psplit), cas(to, lo=psplit))
     if None in (rw, r1, r2):
         print("%-18s too few matched CAs (%d/%d/%d)" % (d, nw, n1, n2))
         continue
