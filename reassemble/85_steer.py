@@ -751,23 +751,31 @@ def main(argv):
         print("  %-18s %.2f" % (label, results[label][1]))
     print()
 
-    if "fingerprint" in results and "oracle" in results:
-        fp_rmsd = results["fingerprint"][1]
-        or_rmsd = results["oracle"][1]
-        print("WHAT THIS SAYS")
-        print("  Steering on six distances alone reaches %.1f A." % fp_rmsd)
-        print("  Steering on the answer itself reaches %.1f A." % or_rmsd)
-        if fp_rmsd - or_rmsd > 5.0:
-            print("  The gap between them is the information the six distances do NOT carry:")
-            print("  they are degenerate, and a better optimiser will not close it. More")
-            print("  restraints, or orientation information, is what is missing.")
+    floor_val = sum(floor) / len(floor)
+    holds = [v[1] for k, v in results.items() if k.startswith("hold ")]
+    frees = [v[1] for k, v in results.items() if not k.startswith("hold ")]
+    print("WHAT THIS SAYS")
+    print("  An ideal arrangement scores %.1f A, and it is feasible under our own" % floor_val)
+    print("  constraints, so that is the number every arm should be read against -")
+    print("  NOT against each other.")
+    if holds and frees:
+        print("  Started AT the answer, the objectives keep it (%.1f-%.1f A)."
+              % (min(holds), max(holds)))
+        print("  Started at random, the same objectives reach only %.1f-%.1f A."
+              % (min(frees), max(frees)))
+        if max(holds) < min(frees) / 2:
+            print("  So the objectives are informative and local refinement works. What")
+            print("  fails is GLOBAL SEARCH: finding the right basin, not staying in it.")
+            print("  The fix is a starting placement - rigid-body docking (84), a")
+            print("  low-resolution map, a homologue - not more restraints.")
         else:
-            print("  The two arms land close together, so the six distances carry most of")
-            print("  what the arrangement needs and the remaining error is the optimiser's.")
-        print()
-        print("  Caveat to read with this: the objective enforces only the HARD linker")
-        print("  limit, not plausibility, so a winning arrangement can leave a linker")
-        print("  near fully extended. Check the percentile above before believing a pose.")
+            print("  The two regimes are not well separated, so this run cannot say")
+            print("  whether the limit is the restraints or the search. Raise the budget.")
+    print()
+    print("  Single numbers here are one run of a stochastic hill climb: they move by")
+    print("  a few angstrom with seed and budget. Read the regimes, not the digits.")
+    print("  Check the junction percentiles too - a span at the 100th percentile means")
+    print("  the plausibility weight lost to the arrangement term in that arm.")
     return 0
 
 

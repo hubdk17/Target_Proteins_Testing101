@@ -328,8 +328,11 @@ def main(argv):
         return 4
     pct = saw_percentile(worst, nb)
     if pct < 90:
-        print("VERDICT: REACHABLE and comfortable. The known arrangement is inside the")
-        print("space the sampler explores, so the sampler needs an objective, not a redesign.")
+        print("VERDICT: REACHABLE and comfortable. The known arrangement is legal under")
+        print("our own constraints, so what the layer needs is a way to FIND it. Measured")
+        print("afterwards (85_steer.py): the objectives hold this arrangement once started")
+        print("there, but random starts land 15-25 A away - the missing piece is a starting")
+        print("placement, which is what this pose provides.")
     elif worst <= hard_max:
         print("VERDICT: reachable but STRAINED - the worst linker sits at the %.0fth" % pct)
         print("percentile, so all four would be near-extended at once. Possible, not free.")
