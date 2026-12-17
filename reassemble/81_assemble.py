@@ -193,6 +193,9 @@ class Grid(object):
 
 
 # --- PDB --------------------------------------------------------------------
+BACKBONE = ("N", "CA", "C", "O")
+
+
 def read_pdb(path, offset, keep, only_chain=None):
     """-> {chain: {resnum: [(line, xyz), ...]}} in real numbering."""
     out = {}
@@ -300,9 +303,22 @@ def main(argv):
     tab = saw_table(nb, hard_max)
     _, _, Rsaw, top = tab
 
-    anchor_atoms = [xyz for res in anchor.values() for ats in res.values() for _, xyz in ats]
+    # Clash detection on BACKBONE atoms by default. Side chains cannot decide
+    # this: p53's own crystal arrangement has inter-domain contacts at 2.4-2.7 A,
+    # and rebuilding that arrangement from our independently predicted domain
+    # model gives side-chain overlaps of 0.5-2.0 A, because AlphaFold predicts
+    # the conformers of a FREE domain and an interface repacks them. An all-atom
+    # cutoff therefore rejects the right answer. Set clash_backbone_only false to
+    # reproduce runs made before 2026-12-17, which used all heavy atoms.
+    bb_only = cfg.get("clash_backbone_only", True)
+
+    def keep_atom(line):
+        return (not bb_only) or line[12:16].strip() in BACKBONE
+
+    anchor_atoms = [xyz for res in anchor.values() for ats in res.values()
+                    for ln, xyz in ats if keep_atom(ln)]
     anchor_ca = {ch: {r: ca_of(ats) for r, ats in res.items()} for ch, res in anchor.items()}
-    mob_atoms = [xyz for ats in mob.values() for _, xyz in ats]
+    mob_atoms = [xyz for ats in mob.values() for ln, xyz in ats if keep_atom(ln)]
     mob_ca = [ca_of(ats) for ats in mob.values() if ca_of(ats)]
 
     clash_cut = cfg.get("clash_cutoff", 3.0)

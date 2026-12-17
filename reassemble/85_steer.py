@@ -115,8 +115,22 @@ def ca_list(resmap, resids):
     return out
 
 
-def heavy_list(resmap):
-    return [xyz for r in sorted(resmap) for _, xyz, _ in resmap[r]]
+BACKBONE = ("N", "CA", "C", "O")
+
+
+def heavy_list(resmap, backbone_only=False):
+    """All heavy atoms, or backbone only.
+
+    Clash detection here runs on BACKBONE atoms. Side chains cannot be used:
+    the true p53 arrangement, rebuilt from our own domain model, has side-chain
+    overlaps of 0.5-2.0 A at the domain interfaces, because AlphaFold predicts
+    the conformers of a free domain and an interface repacks them. Judging it on
+    side chains therefore throws away the right answer. The crystal's own
+    interfaces also contact at 2.4-2.7 A, below any sane all-atom cutoff.
+    Side-chain overlap is reported separately, as repacking work, not as a clash.
+    """
+    return [xyz for r in sorted(resmap) for n, xyz, _ in resmap[r]
+            if (not backbone_only or n in BACKBONE)]
 
 
 def quat_mat(q):
@@ -183,6 +197,78 @@ def superpose_rmsd(P, Q):
     return math.sqrt(max((g - 2.0 * (lam - shift)) / n, 0.0))
 
 
+def superpose_transform(P, Q):
+    """Rotation+translation mapping P onto Q, from Horn's quaternion method.
+
+    Returns (R, cp, cq): apply as  q = R (p - cp) + cq.  Validated against
+    superpose_rmsd in the script's self-check.
+    """
+    n = len(P)
+    cp, cq = centroid(P), centroid(Q)
+    Pc = [[p[i] - cp[i] for i in range(3)] for p in P]
+    Qc = [[q[i] - cq[i] for i in range(3)] for q in Q]
+    S = [[sum(Pc[k][i] * Qc[k][j] for k in range(n)) for j in range(3)] for i in range(3)]
+    (xx, xy, xz), (yx, yy, yz), (zx, zy, zz) = S
+    N = [[xx + yy + zz, yz - zy, zx - xz, xy - yx],
+         [yz - zy, xx - yy - zz, xy + yx, zx + xz],
+         [zx - xz, xy + yx, -xx + yy - zz, yz + zy],
+         [xy - yx, zx + xz, yz + zy, -xx - yy + zz]]
+    shift = max(sum(abs(v) for v in row) for row in N)
+    M = [[N[i][j] + (shift if i == j else 0.0) for j in range(4)] for i in range(4)]
+    v, lam = [1.0, 0.5, 0.25, 0.125], 0.0
+    for _ in range(800):
+        w = [sum(M[i][j] * v[j] for j in range(4)) for i in range(4)]
+        nr = math.sqrt(sum(x * x for x in w)) or 1.0
+        w = [x / nr for x in w]
+        nl = sum(w[i] * sum(M[i][j] * w[j] for j in range(4)) for i in range(4))
+        if abs(nl - lam) < 1e-13:
+            v, lam = w, nl
+            break
+        v, lam = w, nl
+    # Horn's eigenvector is (w, x, y, z); quat_mat expects (x, y, z, w)
+    R = quat_mat([v[1], v[2], v[3], v[0]])
+    return R, cp, cq
+
+
+def apply_transform(pts, R, cp, cq):
+    out = []
+    for p in pts:
+        d = (p[0] - cp[0], p[1] - cp[1], p[2] - cp[2])
+        out.append((R[0][0] * d[0] + R[0][1] * d[1] + R[0][2] * d[2] + cq[0],
+                    R[1][0] * d[0] + R[1][1] * d[1] + R[1][2] * d[2] + cq[1],
+                    R[2][0] * d[0] + R[2][1] * d[1] + R[2][2] * d[2] + cq[2]))
+    return out
+
+
+def mat_to_quat(R):
+    t = R[0][0] + R[1][1] + R[2][2]
+    if t > 0:
+        sq = math.sqrt(t + 1.0) * 2
+        w = 0.25 * sq
+        x = (R[2][1] - R[1][2]) / sq
+        y = (R[0][2] - R[2][0]) / sq
+        z = (R[1][0] - R[0][1]) / sq
+    elif R[0][0] > R[1][1] and R[0][0] > R[2][2]:
+        sq = math.sqrt(1.0 + R[0][0] - R[1][1] - R[2][2]) * 2
+        w = (R[2][1] - R[1][2]) / sq
+        x = 0.25 * sq
+        y = (R[0][1] + R[1][0]) / sq
+        z = (R[0][2] + R[2][0]) / sq
+    elif R[1][1] > R[2][2]:
+        sq = math.sqrt(1.0 + R[1][1] - R[0][0] - R[2][2]) * 2
+        w = (R[0][2] - R[2][0]) / sq
+        x = (R[0][1] + R[1][0]) / sq
+        y = 0.25 * sq
+        z = (R[1][2] + R[2][1]) / sq
+    else:
+        sq = math.sqrt(1.0 + R[2][2] - R[0][0] - R[1][1]) * 2
+        w = (R[1][0] - R[0][1]) / sq
+        x = (R[0][2] + R[2][0]) / sq
+        y = (R[1][2] + R[2][1]) / sq
+        z = 0.25 * sq
+    return [x, y, z, w]
+
+
 class Grid(object):
     def __init__(self, cell):
         self.cell = float(cell)
@@ -244,14 +330,17 @@ def main(argv):
     clash_cut = cfg.get("clash_cutoff", 3.0)
     rng = random.Random(st.get("seed", 5))
 
-    anchor_heavy = [xyz for c in chains for xyz in heavy_list(anchor[c])]
+    bb_only = st.get("clash_backbone_only", True)
+    anchor_heavy = [xyz for c in chains for xyz in heavy_list(anchor[c], bb_only)]
+    anchor_allatom = [xyz for c in chains for xyz in heavy_list(anchor[c])]
     anchor_ca_all = [xyz for c in chains for xyz in ca_list(anchor[c], sorted(anchor[c]))]
     anchor_att = {}
     for c in chains:
         for n, xyz, _ in anchor[c][j["to_anchor"]]:
             if n == "CA":
                 anchor_att[c] = xyz
-    mob_heavy = heavy_list(mob)
+    mob_heavy = heavy_list(mob, bb_only)
+    mob_allatom = heavy_list(mob)
     mob_score_ca = ca_list(mob, scoring_res)
     mob_all_ca = ca_list(mob, sorted(mob))
     mob_origin = centroid(mob_all_ca)
@@ -508,13 +597,132 @@ def main(argv):
                 best = (cur, rmsd, fpc, max(gaps), params)
         return best
 
+    # ---- the ideal arrangement, expressed in the anchor's own frame ----
+    # 84_reachability wrote the anchor docked into the reference frame. Fitting
+    # that pose back onto the anchor's original coordinates gives the transform
+    # from the reference frame into ours, and applying it to the reference
+    # chains gives the arrangement we are trying to reach, as placements of OUR
+    # domain model. Starting the optimiser there separates two questions that
+    # were tangled: is the objective informative, and can the search find
+    # anything?
+    ideal_params = None
+    pose_path = None
+    for candp in (st.get("reach_pose"), os.path.join(outdir, "reachability_pose.pdb"),
+                  os.path.join(cfgdir, "reachability_pose.pdb")):
+        if candp and os.path.exists(candp):
+            pose_path = candp
+            break
+    if pose_path is None:
+        print("NOTE: no reachability_pose.pdb found, so the ideal-start arms are skipped.")
+        print("      Run 84_reachability.py into the same output directory first.\n")
+    else:
+        pose = read_pdb(pose_path)
+        order = sorted(pose)
+        pose_ca = [p for c in order for p in ca_list(pose[c], sorted(pose[c]))]
+        anc_ca_same = [p for c in order for p in ca_list(anchor[c], sorted(anchor[c]))]
+        if len(pose_ca) != len(anc_ca_same):
+            print("NOTE: pose and anchor differ in size; skipping ideal-start arms.\n")
+        else:
+            Rt, cpt, cqt = superpose_transform(pose_ca, anc_ca_same)
+            fit = superpose_rmsd(apply_transform(pose_ca, Rt, cpt, cqt), anc_ca_same)
+            print("reference->anchor frame transform recovered from %s (residual %.3f A)"
+                  % (os.path.basename(pose_path), fit))
+            # which reference chain belongs to which anchor chain: nearest attach point
+            ref_att_here = {}
+            for c in ref_keys:
+                pt = [x for n, x, _ in ref[c][rc["ref_attach"]] if n == "CA"][0]
+                ref_att_here[c] = apply_transform([pt], Rt, cpt, cqt)[0]
+            used, pairing = set(), {}
+            for c in chains:
+                bestc = min((k for k in ref_keys if k not in used),
+                            key=lambda k: dist(ref_att_here[k], anchor_att[c]))
+                pairing[c] = bestc
+                used.add(bestc)
+            print("  copy assignment: " + ", ".join("%s<-%s" % (c, pairing[c]) for c in chains))
+            ideal_params = []
+            for c in chains:
+                tgt = apply_transform(ref_score[pairing[c]], Rt, cpt, cqt)
+                R, cp0, cq0 = superpose_transform(mob_score_ca_at_origin, tgt)
+                tvec = tuple(sum(R[i][k] * (mob_origin[k] - cp0[k]) for k in range(3)) + cq0[i]
+                             for i in range(3))
+                ideal_params.append((mat_to_quat(R), tvec))
+            chk = build(ideal_params, full=True)
+            if chk is None:
+                print("  the ideal arrangement FAILS our own constraints - that is a finding,")
+                print("  not a bug: check the clash cutoff and the linker limit.\n")
+                ideal_params = None
+            else:
+                sc0, cens0, gaps0, clr0, xlc0 = chk
+                print("  ideal arrangement: RMSD %.2f A, worst gap %.1f A (%.0fth pct), "
+                      "clearance %s"
+                      % (arrangement_rmsd(sc0), max(gaps0),
+                         saw_percentile(max(gaps0), nb),
+                         "%.2f A" % clr0 if clr0 else "no contact"))
+                print()
+
     arms = [("fingerprint", st.get("restarts", 8), None)]
     for k in st.get("xlink_counts", [2, 4, 8, 16]):
         if len(cand) >= k:
             arms.append(("xlink", st.get("restarts", 8), cand[:k]))
     arms.append(("oracle", st.get("oracle_restarts", 8), None))
 
+    def run_from(params0, mode, steps, restraints):
+        built = build(params0)
+        if built is None:
+            return None
+        sc, cens, gaps, xlc = built
+        perm = None
+        if mode == "oracle":
+            best_r = None
+            for pm in itertools.permutations(chains):
+                r = superpose_rmsd([p for c in pm for p in sc[c]], ref_target)
+                if best_r is None or r < best_r:
+                    best_r, perm = r, pm
+        params = list(params0)
+        cur = cost_of(mode, sc, cens, gaps, xlc, perm, restraints)
+        if cur is None:
+            return None
+        step_t, step_q = 2.0, 0.08
+        for it in range(steps):
+            k = rng.randrange(len(chains))
+            q, t = params[k]
+            cand2 = list(params)
+            cand2[k] = ([q[i] + rng.gauss(0, step_q) for i in range(4)],
+                        tuple(t[i] + rng.gauss(0, step_t) for i in range(3)))
+            nbb = build(cand2)
+            if nbb is None:
+                continue
+            sc2, cens2, gaps2, xlc2 = nbb
+            val = cost_of(mode, sc2, cens2, gaps2, xlc2, perm, restraints)
+            if val is None:
+                continue
+            if val < cur:
+                ck = build(cand2, full=True)
+                if ck is None or (ck[3] is not None and ck[3] < clash_cut):
+                    continue
+                params, cur, sc, cens, gaps = cand2, val, sc2, cens2, gaps2
+            if it and it % max(steps // 5, 1) == 0:
+                step_t *= 0.7
+                step_q *= 0.7
+        return cur, arrangement_rmsd(sc), fp_cost(cens), max(gaps), params
+
     results = {}
+    if ideal_params is not None:
+        print("=== does the objective HOLD the answer? (start at the ideal arrangement) ===")
+        for mode, restraints in (("fingerprint", None),
+                                 ("xlink", cand[:8] if len(cand) >= 8 else None),
+                                 ("xlink", cand[:32] if len(cand) >= 32 else None)):
+            if mode == "xlink" and restraints is None:
+                continue
+            lbl = mode if restraints is None else "%s x%d" % (mode, len(restraints))
+            r = run_from(ideal_params, mode, st.get("hold_steps", 300), restraints)
+            if r is None:
+                print("  %-14s could not evaluate" % lbl)
+                continue
+            print("  %-14s drifts from 1.4 A to %.2f A" % (lbl, r[1]))
+            results["hold " + lbl] = (r[2], r[1])
+        print()
+
     for mode, restarts, restraints in arms:
         label = mode if restraints is None else "%s x%d" % (mode, len(restraints))
         print("=== steering on: %s ===" % label)

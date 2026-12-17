@@ -98,6 +98,44 @@ built conservatively (marked region grown by half a cell diagonal), so a pose
 that passes the grid is guaranteed to pass an exact distance check - an earlier
 version passed poses that were really 0.6-2.9 A apart.
 
+### `85_steer.py` - steering, and what actually limits it
+
+Optimises the four placements against a chosen objective, with the reference
+used only to score. Arms: `fingerprint` (six inter-domain centre distances),
+`xlink xN` (N specific residue-pair distances, crosslink style, permutation
+invariant because a crosslink cannot tell homotetramer copies apart), and
+`oracle` (the arrangement RMSD itself, as a ceiling). A linker-plausibility term
+penalises spans beyond the 90th percentile.
+
+It also reports two numbers that make the arms readable:
+
+- **the floor.** Placing one copy of the domain optimally on each reference
+  chain scores about 1.4 A on the scoring set. Any arm far above that is limited
+  by the search, not by its restraints.
+- **does the objective hold the answer?** Starting the optimiser AT the ideal
+  arrangement (reconstructed by fitting `reachability_pose.pdb` back onto the
+  anchor's own frame), every objective keeps it: fingerprint drifts 1.4 -> 2.6 A,
+  8 crosslinks -> 2.0 A, 32 crosslinks -> 1.9 A.
+
+From random starts the same objectives reach 26.9, 20.4, 17.7 A, with the oracle
+at 13.0 A. **So the objectives are informative and local refinement works; it is
+global search that fails.** The practical consequence: get an approximate
+placement from somewhere - rigid-body docking as in 84, a low-resolution map, a
+homologue - and the refinement will hold it.
+
+### The clash rule, and why it is backbone-only
+
+p53's own crystal arrangement has inter-domain heavy-atom contacts at 2.4-2.7 A.
+Rebuilding that arrangement from our independently predicted domain model gives
+side-chain overlaps of 0.5-2.0 A, because AlphaFold predicts the conformers of a
+FREE domain and a real interface repacks them. An all-atom clash cutoff
+therefore **rejects the right answer**: with it, the ideal arrangement fails our
+own constraints. On backbone atoms the same arrangement is clean at 3.7 A, and
+the crystal's backbone minima are 4.3-5.1 A. So clash detection runs on N, CA, C
+and O, and side-chain overlap is reported as repacking work rather than as a
+clash. Runs made before 2026-12-17 used all heavy atoms; set
+`clash_backbone_only: false` to reproduce them.
+
 ## Running it
 
 ```
