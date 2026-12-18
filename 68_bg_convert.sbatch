@@ -24,6 +24,10 @@
 #SBATCH --error=logs/%x_%j.err
 
 set -uo pipefail
+# REPO: which clone of this repo to run helper scripts from. Each workstream should use
+# its own clone (a sibling thread's checkout between submit and run can delete the file
+# mid-job); default is the shared one so other threads are unaffected.
+REPO="${REPO:-$HOME/rfd/scripts}"
 source "$HOME/rfd/venv_boltzgen/bin/activate"
 cd "$HOME/rfd"
 echo "node=$(hostname)  job=$SLURM_JOB_ID"
@@ -36,7 +40,7 @@ BG_GLOB="${BG_GLOB:-bg_mybpc_c10_bindany_*}" \
 TARGET_PREFIX="${TARGET_PREFIX:-PSFTQPLVNR}" \
 TARGET_LEN="${TARGET_LEN:-94}" \
 TARGET_START="${TARGET_START:-1181}" \
-  python3 scripts/47_bg_to_complex.py
+  python3 "$REPO/47_bg_to_complex.py"
 
 echo "=== done ==="
 echo "complexes in cplx_in/${SET:-mybpc}:"

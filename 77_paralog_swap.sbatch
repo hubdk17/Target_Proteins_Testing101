@@ -17,9 +17,13 @@
 #SBATCH --error=logs/%x_%j.err
 
 set -uo pipefail
+# REPO: which clone of this repo to run helper scripts from. Each workstream should use
+# its own clone (a sibling thread's checkout between submit and run can delete the file
+# mid-job); default is the shared one so other threads are unaffected.
+REPO="${REPO:-$HOME/rfd/scripts}"
 source "$HOME/rfd/venv_boltzgen/bin/activate"
 cd "$HOME/rfd"
 echo "node=$(hostname)  job=$SLURM_JOB_ID"
 SRC="${SRC:-$HOME/rfd/cplx_in/cea5n/cea5n_00.pdb}" SET="${SET:-cea5n_para}" \
-  python3 scripts/77_paralog_swap.py
+  python3 "$REPO/77_paralog_swap.py"
 echo "=== done ==="

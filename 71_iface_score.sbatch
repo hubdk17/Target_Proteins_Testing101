@@ -18,12 +18,16 @@
 #SBATCH --error=logs/%x_%j.err
 
 set -uo pipefail
+# REPO: which clone of this repo to run helper scripts from. Each workstream should use
+# its own clone (a sibling thread's checkout between submit and run can delete the file
+# mid-job); default is the shared one so other threads are unaffected.
+REPO="${REPO:-$HOME/rfd/scripts}"
 IMAGE=/home/hpc_apps/nvidia+pytorch+25.04-py3.sqsh
 SRCDIR="${SRCDIR:-$HOME/rfd/cplx_out/mybpc}"
 DESIGNS="${DESIGNS:-mybpc_16 mybpc_01 mybpc_05}"
 RELAX="${RELAX:-1}"
 
-test -f "$HOME/rfd/scripts/71_iface_score.py" || { echo "71_iface_score.py missing (git pull?)"; exit 1; }
+test -f "$REPO/71_iface_score.py" || { echo "71_iface_score.py missing (git pull?)"; exit 1; }
 test -f "$HOME/rfd/venv_af2/bin/activate" || { echo "venv_af2 missing"; exit 1; }
 
 REL="${SRCDIR#$HOME/rfd/}"
@@ -40,7 +44,7 @@ echo "designs:$ARGS"
 INNER="$HOME/rfd/_run_ifscore_mybpc.sh"
 {
   echo 'source /workspace/rfd/venv_af2/bin/activate'
-  echo "RELAX='$RELAX' python /workspace/rfd/scripts/71_iface_score.py$ARGS"
+  echo "RELAX='$RELAX' python /workspace/rfd/${REPO#$HOME/rfd/}/71_iface_score.py$ARGS"
 } > "$INNER"
 echo "=== inner ==="; cat "$INNER"; echo "============="
 
