@@ -1,0 +1,4 @@
+torch==2.7.0a0+79aa17489c.nv25.04
+numpy==1.26.4
+nvidia-cudnn-cu12==8.9.7.29
+dm-haiku==0.0.13
