@@ -133,3 +133,35 @@ subdomains moving against a core that is discontinuous in sequence (1-29 plus
 68-117 plus 161-214), and this tool assumes two contiguous units joined by one
 linker. Handling discontinuous units is the obvious extension, and adk is the
 case that would test it.
+
+## Abl after the construct fix (2026-12-20)
+
+Refolded from the continuous 57-531 segment: pLDDT 84.1, pTM 0.738, against
+79.8 and 0.62 for the chimera. The last recycle still moved 5.2 A, where c-Src's
+moved 0.5 A, so this fold had not settled.
+
+Units: 82-141, 142-238, 253-531 - the same SH3 / SH2 / kinase architecture the
+caller found in c-Src, including the merge of the kinase across its loop.
+**The fix changed the answer:** SH3-to-kinase was SATURATED at 25.6 A in the
+chimeric run and is 21.9 A, weak, now. The earlier Abl numbers were an artefact.
+
+Interdomain error, Abl against c-Src: 12.4 / 21.9 / 12.5 A versus 7.8 / 12.9 /
+11.6 A. Every pair is worse. Measured in their crystals, with residues within 4
+of a unit boundary excluded so the peptide bond at the junction is not counted
+as an interface:
+
+| pair | Abl 2FO0 | c-Src 2SRC |
+| --- | --- | --- |
+| SH3-SH2 | 0 contacts, closest 6.96 A | 0 contacts, closest 7.05 A |
+| SH3-kinase | 34, closest 2.68 A | 32, closest 2.80 A |
+| SH2-kinase | **129**, closest 2.56 A | **70**, closest 2.78 A |
+
+So Abl has the same SH3-kinase interface and nearly twice the SH2-kinase
+interface, and AlphaFold is nonetheless less sure of its arrangement.
+**Confidence does not track interface size**, which is a warning for any model
+trained to use predicted confidence as a stand-in for contact.
+
+Caution for the merge threshold: Abl's kinase halves merge at a ratio of 1.39
+against a cutoff of 1.5, where c-Src's were at 1.25. The margin is thinner than
+the first protein suggested, and a case landing between 1.39 and 1.5 would be
+decided by the cutoff rather than by the data.
