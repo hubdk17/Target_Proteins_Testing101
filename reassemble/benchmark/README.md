@@ -65,3 +65,33 @@ Six proteins is a benchmark, not a corpus. Training a model needs thousands of
 multi-domain chains, mined at scale. The benchmark exists so that a trained
 model can be measured, and so that the measurement is not made on the same
 proteins the model learned from.
+
+
+## Which state did the fold pick? (measured 2026-12-20, `88_state_test.py`)
+
+The two-state proteins answer a question the error matrix cannot.
+
+| protein | vs state A | vs state B | per unit | reading |
+| --- | --- | --- | --- | --- |
+| adk | open 4AKE **6.05 A** | closed 1AKE **1.87 A** | 0.40-1.47 A against either | domains right, arrangement = the closed state. The two states are 7.13 A apart |
+| calmodulin | extended 1CLL **9.95 A** | collapsed 1PRW **10.78 A** | 0.55-1.29 A against either | domains right, arrangement matches NEITHER. The two states are 16.00 A apart |
+
+Both rows have small per-unit numbers beside large whole-chain numbers, so in
+both cases the domains are predicted well and only the arrangement is in
+question. What differs is whether our own boundary caller knew:
+
+- **calmodulin: the caller said undetermined (22.2 A) and was right.** The
+  predicted arrangement is ~10 A from both solved states, i.e. a third
+  arrangement that matches nothing measured. Flagging it as an ensemble case was
+  the correct call.
+- **adk: the caller said one rigid body, nothing to place, and was right about
+  the state it saw and silent about the other.** AlphaFold returned the closed
+  state at 1.87 A with a predicted-error ceiling of only 17.9 A, the most
+  confident fold in the benchmark. Nothing in the matrix says an open state
+  exists 7.13 A away.
+
+**So "undetermined" means do not trust the arrangement, and "determined" does
+NOT mean the arrangement is the only one.** Predicted error reports confidence in
+the structure that was drawn, never the number of structures a protein has. Any
+assembler trained on single predicted arrangements inherits exactly this blind
+spot, and the benchmark's two-state entries are what would catch it.
