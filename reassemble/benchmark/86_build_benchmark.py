@@ -30,7 +30,13 @@ AA3 = {
 # put a one-residue frame shift into every offset downstream.
 MOD = {'PTR': 'Y', 'MSE': 'M', 'SEP': 'S', 'TPO': 'T', 'CSO': 'C'}
 
-# name -> (states, chain, note). states = [(pdb_id, label), ...]
+# A construct is only foldable as one chain if its SEQRES is ONE continuous
+# piece of the real protein. 2FO0 is not: it fuses residues 1-14 onto 57-531 and
+# adds a 6-residue cloning tag, so folding its whole SEQRES builds a chimera with
+# an artificial junction. Where that happens, `keep` names the SEQRES positions
+# (1-based, inclusive) to fold, and the builder refuses a multi-segment entry
+# that has no `keep`.
+# name -> (states, chain, note[, keep]). states = [(pdb_id, label), ...]
 BENCH = {
     "adk": ([("4ake", "open"), ("1ake", "closed")], "A",
             "adenylate kinase, E. coli P69441, 214 res, three domains, the "
@@ -49,8 +55,21 @@ BENCH = {
     "abl": ([("2fo0", "autoinhibited")], "A",
             "Abl1, the SAME SH3-SH2-kinase architecture as c-Src: this entry "
             "is the LEAKAGE CONTROL, not an independent case. A model trained "
-            "with c-Src in it must not be credited for doing well here."),
+            "with c-Src in it must not be credited for doing well here. "
+            "SEQRES positions 15-489 = the continuous segment 57-531; the "
+            "preceding 14 residues and the trailing cloning tag are dropped. "
+            "Carries an engineered D382N and a phosphoserine at 69.",
+            (15, 489)),
 }
+
+
+def dbref_segments(path, chain):
+    """How many continuous pieces of the real protein this chain's SEQRES is."""
+    segs = []
+    for ln in open(path):
+        if ln.startswith("DBREF") and len(ln) > 20 and ln[12] == chain:
+            segs.append(ln[14:38].strip())
+    return segs
 
 
 def read_atoms(path, chain):
@@ -101,7 +120,9 @@ def main(argv):
     raw, out = argv[0], argv[1]
     os.makedirs(out, exist_ok=True)
     rows = []
-    for name, (states, chain, note) in BENCH.items():
+    for name, entry in BENCH.items():
+        states, chain, note = entry[0], entry[1], entry[2]
+        keep_slice = entry[3] if len(entry) > 3 else None
         built = []
         for pid, label in states:
             src = os.path.join(raw, pid + ".ent")
@@ -119,6 +140,13 @@ def main(argv):
             built.append((pid, label, dst, lines, seq))
         if not built:
             continue
+        segs = dbref_segments(os.path.join(raw, built[0][0] + ".ent"), chain)
+        if len(segs) > 1 and keep_slice is None:
+            print("  REFUSING %s: %s chain %s is %d separate segments of the "
+                  "real protein, so folding its whole SEQRES would build a "
+                  "chimera. Give `keep` to name the continuous one."
+                  % (name, built[0][0], chain, len(segs)))
+            continue
         # two-state check: same residue types at every shared number
         if len(built) > 1:
             a, b = ca_map(built[0][3]), ca_map(built[1][3])
@@ -131,6 +159,11 @@ def main(argv):
                       % bad[:8])
                 continue
         seq = "".join(built[0][4])
+        if keep_slice:
+            a, z = keep_slice
+            seq = seq[a - 1:z]
+            print("  %s: folding SEQRES positions %d-%d only (%d of %d residues)"
+                  % (name, a, z, len(seq), len("".join(built[0][4]))))
         if "X" in seq:
             print("  REFUSING %s: SEQRES has a residue we do not map (%d of them)"
                   % (name, seq.count("X")))

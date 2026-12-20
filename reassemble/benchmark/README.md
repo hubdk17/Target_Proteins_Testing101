@@ -19,12 +19,22 @@ https://pdbsnapshots.s3.us-west-2.amazonaws.com/20260101/pub/pdb/data/structures
 | albumin | 1 | 1AO6 | 585 | 5-582 | +0 | long chain, three homologous domains, essentially rigid |
 | klenow | 1 | 1KLN | 605 | 324-928 | +323 | two large domains with distinct functions; DNA stripped |
 | csrc | 2 | 2SRC autoinhibited, 1Y57 active | 452 | 84-533 | +81 | packed modules, one interface present in both states and one only in the phosphorylated state |
-| abl | 1 | 2FO0 | 495 | 65-530 | +42 | **LEAKAGE CONTROL** |
+| abl | 1 | 2FO0 | 475 | 65-530 | +56 | **LEAKAGE CONTROL** |
 
 `offset` is what `80_boundaries.py --offset N` needs. It is found by matching
 the first 20 modelled residues against SEQRES, never read from the header:
 2SRC and 1Y57 declare UniProt mappings that disagree by one residue while
 their own numbering is identical, so the header cannot be trusted for this.
+
+Abl's entry needs care and the builder now enforces it. 2FO0's SEQRES is not one
+continuous piece of the protein: it fuses residues 1-14 onto 57-531 and adds a
+six-residue cloning tag. Folding the whole thing builds a chimera with an
+artificial junction, which is exactly what the first run did, so **the first Abl
+boundary call, with 495 residues and offset +42, is void**. The entry now folds
+SEQRES positions 15-489 only, the continuous 57-531 segment, at offset +56, and
+any entry whose chain spans several segments without an explicit choice is
+refused rather than quietly fused. The construct also carries an engineered
+D382N and a phosphoserine at 69.
 
 ## The leakage control, stated plainly
 
