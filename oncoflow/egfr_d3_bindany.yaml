@@ -1,0 +1,26 @@
+# BoltzGen - de novo binder vs EGFR domain III, WHOLE SURFACE.
+#
+# Panel member. Tests one variable against CEACAM5: a COMPACT SINGLE domain of 171 residues.
+# A3-B3 (177 res) gave 0/60, but it is TWO domains; the three single-domain targets that each
+# gave ~1/20 (MyBP-C C10, seq1 core, CEACAM5 N) were all 92-111 res. So this run separates
+# "too big" from "not one compact domain".
+#
+# Target: 1YY9 chain A (EGFR sECD + cetuximab Fab, X-ray 2.61 A), domain III residues
+#   310-480, 171 res, gapless, protein only, Fab and ligands dropped. EGFR numbering.
+#   N-glycosylation sequons inside this domain: 328, 337, 389, 420.
+# Domain III carries the EGF-binding site and the cetuximab epitope, so it is the
+# best-characterised de-risking target in the panel - and the least tumour-specific one.
+#
+#   REPO=$HOME/rfd/scripts_onco SPEC=oncoflow/egfr_d3_bindany.yaml N=60 \
+#     STEPS="design inverse_folding folding" sbatch --time=08:00:00 model/bg_run.sbatch
+#
+entities:
+  - protein:
+      id: B
+      sequence: 60..100
+
+  - file:
+      path: /home/dakshcsed/rfd/scripts_onco/oncoflow/egfr_d3_receptor.pdb
+      include:
+        - chain:
+            id: A

@@ -1,0 +1,26 @@
+# BoltzGen - de novo binder vs the CEACAM6 N-terminal domain, WHOLE SURFACE.
+#
+# Panel member, and the paralog experiment run the other way round. CEACAM5's N-domain binder
+# (cea5n_00) scored just as well on CEACAM1 and only 3.8 units worse on CEACAM6. Designing
+# AGAINST CEACAM6 and re-scoring the passers on CEACAM5 and CEACAM1 asks whether ANY binder
+# to this fold family can be selective, or whether the family is simply too conserved for
+# free-backbone de novo design. 88% identity, 0.6 A superposition, measured 2026-12-15.
+#
+# Target: 4Y8A chain A (X-ray), protein only, renumbered to UniProt P40199 numbering 34-141
+#   (auth 1-108, offset +33), 108 res, superposed onto the CEACAM5 N-domain frame.
+# CAUTION CEACAM6's N-domain begins with the SAME 12 residues as CEACAM5 (AKLTIESTPFNV), so
+#   never identify a chain here by sequence prefix.
+#
+#   REPO=$HOME/rfd/scripts_onco SPEC=oncoflow/ceacam6_n_bindany.yaml N=60 \
+#     STEPS="design inverse_folding folding" sbatch --time=08:00:00 model/bg_run.sbatch
+#
+entities:
+  - protein:
+      id: B
+      sequence: 60..100
+
+  - file:
+      path: /home/dakshcsed/rfd/scripts_onco/oncoflow/ceacam6_n_receptor.pdb
+      include:
+        - chain:
+            id: A
