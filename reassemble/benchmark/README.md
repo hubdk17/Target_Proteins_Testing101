@@ -95,3 +95,41 @@ NOT mean the arrangement is the only one.** Predicted error reports confidence i
 the structure that was drawn, never the number of structures a protein has. Any
 assembler trained on single predicted arrangements inherits exactly this blind
 spot, and the benchmark's two-state entries are what would catch it.
+
+## The arrangement generator (`89_enumerate.py`, 2026-12-20)
+
+What the state test above says is missing: a single prediction can be confident
+and incomplete, so the layer should return SEVERAL individually plausible
+arrangements of the same domains. This tool does that for a two-unit protein.
+It keeps each unit exactly as predicted, holds the first fixed, and places the
+second with a uniform random orientation and a junction distance drawn from the
+end-to-end distribution of a disordered chain of the right length, rejecting
+backbone clashes. It then picks a diverse subset and, given solved structures,
+reports how close it gets beside the single prediction's own score.
+
+**Calmodulin, 20,000 draws, 16% accepted (seed 7):**
+
+| reference | single prediction | best sampled | best of the 50 kept |
+| --- | --- | --- | --- |
+| extended 1CLL | 9.83 A | **3.55 A** | 4.79 A |
+| collapsed 1PRW | 10.83 A | **3.21 A** | 6.26 A |
+
+So the set covers BOTH solved states to about 3.5 A while the single prediction
+is about 10 A from both. The two states are 16.0 A apart from each other, so
+these are genuinely different arrangements and not one answer counted twice.
+
+Search and selection are reported separately on purpose. The sampling finds
+3.2-3.6 A; the diverse subset we keep holds 4.8-6.3 A, because a greedy
+maximum-spread selection favours extremes over cluster centres. That is a
+selection problem, not a search problem, and conflating the two would hide it.
+
+**Control that can fail:** rerun with `--bonds 2`, an impossibly short junction.
+Acceptance collapses from 16% to 0.3% and the gain over the single prediction
+falls from +6.3 A to +0.28 A. So the result depends on the linker being real,
+not on the mere act of sampling.
+
+**Out of scope in this version:** adenylate kinase. Its motion is two inserted
+subdomains moving against a core that is discontinuous in sequence (1-29 plus
+68-117 plus 161-214), and this tool assumes two contiguous units joined by one
+linker. Handling discontinuous units is the obvious extension, and adk is the
+case that would test it.
