@@ -1,0 +1,30 @@
+diff --git a/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-38.pyc b/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-38.pyc
+deleted file mode 100644
+index 385b6cf..0000000
+Binary files a/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-38.pyc and /dev/null differ
+diff --git a/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-39.pyc b/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-39.pyc
+deleted file mode 100644
+index 3152fff..0000000
+Binary files a/af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-39.pyc and /dev/null differ
+diff --git a/af2_initial_guess/alphafold/data/mmcif_parsing.py b/af2_initial_guess/alphafold/data/mmcif_parsing.py
+index 1054651..a2b1b5a 100644
+--- a/af2_initial_guess/alphafold/data/mmcif_parsing.py
++++ b/af2_initial_guess/alphafold/data/mmcif_parsing.py
+@@ -19,7 +19,7 @@ from typing import Any, Mapping, Optional, Sequence, Tuple
+ 
+ from absl import logging
+ from Bio import PDB
+-from Bio.Data import SCOPData
++from Bio.Data import PDBData
+ import dataclasses
+ 
+ # Type aliases:
+@@ -268,7 +268,7 @@ def parse(*,
+       author_chain = mmcif_to_author_chain_id[chain_id]
+       seq = []
+       for monomer in seq_info:
+-        code = SCOPData.protein_letters_3to1.get(monomer.id, 'X')
++        code = PDBData.protein_letters_3to1_extended.get(monomer.id, 'X')
+         seq.append(code if len(code) == 1 else 'X')
+       seq = ''.join(seq)
+       author_chain_to_sequence[author_chain] = seq

@@ -1,0 +1,16 @@
+# captured 2026-12-18T09:30:49Z on dgxanode04
+## dl_binder_design
+remote:  https://github.com/nrbennet/dl_binder_design.git
+commit:  cafa3853ac94dceb1b908c8d9e6954d71749871a
+branch:  main
+dirty files:
+ D af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-38.pyc
+ D af2_initial_guess/alphafold/data/__pycache__/mmcif_parsing.cpython-39.pyc
+ M af2_initial_guess/alphafold/data/mmcif_parsing.py
+?? af2_initial_guess/check.point
+?? af2_initial_guess/model_weights/
+## AF2 weights
+5e564f79af5bcd54ccef6e2a6bb0ff01015d01650ebc41d4575e35f0de9ecc84  /home/dakshcsed/rfd/dl_binder_design/af2_initial_guess/model_weights/params/params_model_1_ptm.npz
+## container image
+/home/hpc_apps/nvidia+pytorch+25.04-py3.sqsh
+f72bd2b9c21b4d8fbc706a611005662acd224949e6a6157d24299acb1416b3ab  /home/hpc_apps/nvidia+pytorch+25.04-py3.sqsh
