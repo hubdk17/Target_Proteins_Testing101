@@ -72,3 +72,15 @@ Nothing is cluster-only any more: `results/af_bm_abl2/` and
 
 Nothing needs a GPU to analyse. Everything that does need one has already been
 run, and its scores and model are in `results/`.
+
+## Added 2026-12-21, after the cluster run ended
+
+- `results/score_tables/` — 39 AF2 initial-guess score tables, every gate-3 run
+  the programme has done, 997 scored complexes. Pushed from the cluster in commit
+  `6c8b03d`, so no measurement is cluster-only.
+- `analysis/90_score_corpus.py` + `analysis/SCORE_CORPUS.md` +
+  `analysis/score_corpus_report.txt` — those tables read together. The gate's own
+  reproducibility measured on 110 genuine re-predictions (median move 0.18,
+  worst 5.49, and 3 of the 22 repeats near the gate change verdict), the 66
+  bit-identical repeats that are cache re-scores rather than replicates, and the
+  finding that no cheaper column predicts the gate.
