@@ -42,18 +42,29 @@ actively selects against grip, so score every gate-2 passer.
 
 **Gate 3, interface confidence.** `pae_interaction` below about 10; saturates
 near 31.75. A good gate and a poor ranker, and noisiest exactly where it decides.
-Measured: not deterministic even on one node; about 1 in 10 designs move 2-4
-units between runs; **one design needs about 3 units of difference to be
-resolvable**, a mean over nine designs has a floor near 0.5, and a score within
-about 1 of the gate is not a verdict. Pin `--nodelist=` for any comparison and
-re-score a few old inputs in every batch to measure the current noise floor.
+Measured across the whole corpus, on the 110 designs that were genuinely
+re-predicted in more than one job (`analysis/90_score_corpus.py`, 997 scored
+complexes in 39 tables): the median move between runs is 0.18 units, the mean 0.57
+and the worst 5.49, so the distribution is heavy-tailed rather than wide. 4 of the
+110 move more than 3 units, which is what **one design needs to be resolvable**.
+The number that governs a decision is narrower: **of the 22 repeats whose mean
+sits within 3 units of the gate, 3 change verdict between runs - about one design
+in seven near the gate flips.** So a score within about 1 of the gate is not a
+verdict, and the all-repeats flip rate of 3% is the wrong figure to quote because
+a design scoring 26 cannot flip. Pin `--nodelist=` for any comparison and re-score
+a few old inputs in every batch to measure the current noise floor.
+Caveat on provenance: 106 of those 110 repeats are IL-6 designs and no OncoFlow
+target has a replicate of its own, so this band travels to a new target only as an
+assumption, and should be stated as one.
 
 **Decoy control.** Same backbone and pose, binder sequence scrambled and
 randomised. This is the discriminator, not gate 3 alone: real designs have come
 out 17-19 units better than their decoys, which is what makes an interface
 sequence-specific rather than merely foldable. Watch the cache - the predictor
 skips inputs already present in the output directory, which once produced three
-bit-identical "replicates".
+bit-identical "replicates". Measured over the collected tables, 66 of 176 repeated
+design names are bit-identical, including all 60 CEACAM5 A3 designs; a repeat is
+only a replicate if the numbers differ.
 
 **Interface energy.** PyRosetta REF15, relax once then clone every arm. **Read
 sign and rank only, never magnitude**; a negative dG is not binding. Replicate
@@ -104,3 +115,17 @@ MyBP-C and seq1-core pools and one decoy control. The IL-6 and MDM2 pools, the
 CEACAM5 gate-3, paralog and decoy runs, the A3-B3 pool and the interface
 energies live on the cluster. They are kilobytes each, and without them the
 thresholds in this document cannot be re-derived from data.
+
+## What the collected score tables add
+
+`analysis/SCORE_CORPUS.md` reads all 39 tables together. Two results bear directly
+on the pipeline:
+
+1. The gate's reproducibility is now measured on 110 re-predictions rather than
+   nine (above), with the decision-relevant denominator stated.
+2. **No cheaper column predicts the gate.** Over 997 complexes, the best
+   correlation with `pae_interaction` is `target_aligned_rmsd` at rho 0.68, and it
+   collapses to 0.32 among designs that pass - it is high exactly when AF2 moved
+   the binder off the site, which is the same event as a saturated score. Every
+   other column is weak in both views. The pipeline therefore cannot pre-screen or
+   rank designs on confidence numbers it already has; the GPU gate has to be run.
