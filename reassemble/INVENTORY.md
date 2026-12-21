@@ -41,20 +41,34 @@ and needs nothing but a clone.
 
 ## Deliberately NOT in this repo
 
-- **The 500 p53 ensemble models in full** (284 MB). Two representatives and the
-  complete score tables are here instead; `81_assemble.py` with
-  `SEED`/`N_MODELS` reproduces the rest exactly, on a laptop, since the layer is
-  deterministic for a fixed seed.
+- **The 500 p53 ensemble models in full** (284 MB). The complete score tables
+  and the best member are here instead, and `81_assemble.py` with
+  `N_MODELS=500 MAX_TRIES=40000` rebuilds all 500 in 43 seconds on one core.
+  NOTE, found while verifying this archive: the ensemble generated before
+  2026-12-17 used the old all-atom clash rule and the current code does NOT
+  reproduce it. Both runs are archived and labelled; see
+  `outputs/p53/README.md`, which also records what the rule change bought
+  (best member 24.76 -> 21.56 A).
 - **The void Abl run.** `af_runs/bm_abl` on the cluster folded a chimeric
   construct and its boundary call must not be cited. The corrected refold is
   `bm_abl2`.
 
-## Still only on the cluster (push before losing access)
+## Verified 2026-12-21 from a fresh clone
 
-- `af_runs/bm_abl2/` - the corrected Abl fold's scores and model.
-- `reassembly/benchmark/*_boundaries.txt` and `reassembly/p53/*` - text outputs
-  of runs whose numbers are already written up in the two READMEs, so these are
-  convenience copies rather than unique data.
+The repository was cloned from scratch and the whole chain re-run from it alone,
+with no cluster and no GPU:
+
+- all seven boundary calls (p53, c-Src, adk, calmodulin, albumin, klenow, Abl)
+  reproduce the numbers quoted in this thread exactly;
+- `88_state_test.py` reproduces adk at 1.87 A closed against 6.05 A open;
+- `83_compare_arrangement.py` reproduces 24.76 and 32.72 A on the archived
+  representatives;
+- `89_enumerate.py` reproduces the regime (3.70 / 4.01 A at 2,000 draws, against
+  3.55 / 3.21 A at 20,000);
+- `81_assemble.py` rebuilds a 500-model ensemble in 43 s.
+
+Nothing is cluster-only any more: `results/af_bm_abl2/` and
+`results/reassembly_logs/` arrived in commit `54ef21a`.
 
 Nothing needs a GPU to analyse. Everything that does need one has already been
 run, and its scores and model are in `results/`.
