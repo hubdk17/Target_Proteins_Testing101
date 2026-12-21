@@ -1,0 +1,9 @@
+SCORE:     binder_aligned_rmsd pae_binder pae_interaction pae_target plddt_binder plddt_target plddt_total target_aligned_rmsd time description
+SCORE:        0.299    2.188   24.897    3.600   93.144   93.739   93.611    7.501   95.722        il6_binder_site3_short_2_s1_af2pred
+SCORE:        0.366    2.123   25.070    3.597   93.245   93.713   93.612   10.962    9.952        il6_binder_site3_short_2_s2_af2pred
+SCORE:        0.346    2.350   24.223    3.757   91.647   93.263   92.915   11.648    9.536        il6_binder_site3_short_2_s3_af2pred
+SCORE:        0.323    2.100   25.848    3.648   93.807   93.665   93.695   12.356   10.131        il6_binder_site3_short_2_s4_af2pred
+SCORE:        0.431    2.485   17.937    3.925   83.467   92.101   90.244   40.349    9.736        il6_binder_site3_short_2_s5_af2pred
+SCORE:        0.367    2.565   12.238    3.581   88.903   93.155   92.241   40.904    9.546        il6_binder_site3_short_2_s6_af2pred
+SCORE:        0.333    2.086   24.811    3.717   92.397   93.031   92.895   13.302    9.172        il6_binder_site3_short_2_s7_af2pred
+SCORE:        0.389    2.284   24.380    3.650   92.056   93.337   93.062   11.484    9.057        il6_binder_site3_short_2_s8_af2pred
