@@ -1,0 +1,67 @@
+anchor chains A,B,C,D; mobile residues 95-293; scoring on 25 residues (stride 8)
+target fingerprint (six sorted inter-domain centroid distances):
+  35.5  35.7  42.6  42.7  45.7  63.9
+linker 33 bonds, fully extended 125.4 A; clash cutoff 3.0 A
+linker plausibility: spans beyond 23.7 A (90th percentile) cost 1.0 per A
+crosslink pool: 22601 residue pairs within 30 A in the reference
+
+FLOOR: our domain model fits the reference chains at 1.35 1.38 1.36 1.38 A
+  -> an ideal arrangement scores about 1.4 A. Any arm that lands far above
+     this is limited by the OPTIMISER, not by its restraints. Read the arms
+     against this number first.
+
+reference->anchor frame transform recovered from reachability_pose.pdb (residual 0.001 A)
+  copy assignment: A<-D, B<-A, C<-C, D<-B
+  ideal arrangement: RMSD 1.37 A, worst gap 24.5 A (92th pct), clearance 3.71 A
+
+=== does the objective HOLD the answer? (start at the ideal arrangement) ===
+  fingerprint    drifts from 1.4 A to 2.61 A
+  xlink x8       drifts from 1.4 A to 3.73 A
+  xlink x32      drifts from 1.4 A to 1.83 A
+
+=== steering on: fingerprint ===
+  fingerprint deviation  3.14 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       16.45 A   (best of 500 random was 24.76 A)
+  worst junction gap     23.0 A   (88th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.22 A
+
+=== steering on: xlink x8 ===
+  fingerprint deviation  12.96 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       20.56 A   (best of 500 random was 24.76 A)
+  worst junction gap     24.0 A   (91th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.12 A
+
+=== steering on: xlink x32 ===
+  fingerprint deviation  4.92 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       19.63 A   (best of 500 random was 24.76 A)
+  worst junction gap     22.1 A   (85th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.22 A
+
+=== steering on: oracle ===
+  fingerprint deviation  9.54 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       13.26 A   (best of 500 random was 24.76 A)
+  worst junction gap     41.1 A   (100th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.32 A
+
+SUMMARY - arrangement RMSD against the reference (never in any objective
+except the oracle arm), lower is better:
+  restraint set      arrangement RMSD (A)
+  ideal (floor)      1.37
+  none (500 random)  24.76
+  hold fingerprint   2.61
+  hold xlink x8      3.73
+  hold xlink x32     1.83
+  fingerprint        16.45
+  xlink x8           20.56
+  xlink x32          19.63
+  oracle             13.26
+
+WHAT THIS SAYS
+  Steering on six distances alone reaches 16.4 A.
+  Steering on the answer itself reaches 13.3 A.
+  The two arms land close together, so the six distances carry most of
+  what the arrangement needs and the remaining error is the optimiser's.
+
+  Caveat to read with this: the objective enforces only the HARD linker
+  limit, not plausibility, so a winning arrangement can leave a linker
+  near fully extended. Check the percentile above before believing a pose.

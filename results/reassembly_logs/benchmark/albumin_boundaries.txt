@@ -1,0 +1,24 @@
+# file      af_runs/bm_albumin/albumin_1ao6_chainA_scores_rank_001_alphafold2_ptm_model_1_seed_000.json
+# residues  585 (offset +0 -> 1..585)
+# pLDDT cutoff 70, min block 5, merged dips up to 10 res
+# PAE ceiling 30.45 A
+# global pLDDT 93.3  pTM 0.89  ipTM None
+
+## cores
+core	start	end	len	mean_plddt	mean_pae_internal
+core1	4	585	582	93.6	5.4
+
+## structural units (cores after the error-matrix split/merge pass)
+# a core is an ordered BLOCK; a unit is what behaves as one rigid body
+unit	start	end	len	mean_plddt	mean_pae_internal
+unit1	4	585	582	93.6	5.4
+# no change: every core already behaves as one unit
+
+## linkers (between consecutive units)
+linker	start	end	n_res	n_bonds	mean_plddt	max_span_A	saw_mean_A
+
+## between-unit predicted error (mean / max, A) -- the orientation test
+# ratio = the pair's error divided by the worse of their two internal
+# errors. It says how much worse they place each other than themselves,
+# which the fraction of the ceiling alone does not.
+pair	mean_pae	max_pae	ratio	verdict

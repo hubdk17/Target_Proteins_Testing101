@@ -1,0 +1,33 @@
+# reference  scripts/reassemble/reference/3kmd_dbd_tetramer.pdb (chains A,B,C,D)
+# comparing on 197 residues shared by both: 95-291
+# all 24 chain assignments tried per model; best reported
+# reference inter-domain centroid distances (sorted): 35.5 35.7 44.1 44.2 46.6 65.3
+
+model	arrangement_rmsd_A	fingerprint_dev_A	best_chain_map
+p53_asm_01	35.83	39.05	CBAD->ABCD
+p53_asm_02	32.28	25.87	DBAC->ABCD
+p53_asm_03	33.87	33.09	ACBD->ABCD
+p53_asm_04	36.08	32.88	DABC->ABCD
+p53_asm_05	28.67	27.70	DBAC->ABCD
+p53_asm_06	29.28	30.16	ABCD->ABCD
+p53_asm_07	27.67	28.35	DABC->ABCD
+p53_asm_08	29.44	28.95	DABC->ABCD
+p53_asm_09	34.38	34.45	CDBA->ABCD
+p53_asm_10	30.22	26.53	BDCA->ABCD
+p53_asm_11	32.63	33.33	CDBA->ABCD
+p53_asm_12	31.29	24.14	CABD->ABCD
+p53_asm_13	33.45	32.95	ADCB->ABCD
+p53_asm_14	27.98	28.84	ACBD->ABCD
+p53_asm_15	30.32	27.17	ABDC->ABCD
+p53_asm_16	38.92	41.24	DBAC->ABCD
+p53_asm_17	29.34	24.98	BACD->ABCD
+p53_asm_18	32.50	26.99	DCBA->ABCD
+p53_asm_19	32.82	32.81	ACDB->ABCD
+p53_asm_20	32.68	32.20	BACD->ABCD
+
+best model by arrangement RMSD: p53_asm_07 at 27.67 A
+ensemble spread: 27.67 - 38.92 A over 20 models
+fingerprint deviation: 24.14 - 41.24 A
+
+Read this as a hit only if the RMSD is small in absolute terms. Being the
+best of twenty random arrangements means nothing on its own.

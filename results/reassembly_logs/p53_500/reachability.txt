@@ -1,0 +1,21 @@
+reference 3kmd_dbd_tetramer.pdb: chains A,B,C,D, 788 CA, attach residue 291
+anchor    od_tetramer.pdb: chains A,B,C,D, 120 CA, attach residue 326
+linker 35 peptide bonds: fully extended 133.0 A, disordered-chain mean 16.2 A
+clash: CA 6.0 A during search, heavy atoms 3.0 A on the final pose
+search: 200 restarts x 2000 steps, seed 11
+
+occupancy grids: 54954 cells from 788 reference CA (6.0 A), 57199 cells from 6200 heavy atoms (3.0 A)
+
+BEST CLASH-FREE PLACEMENT
+  worst junction gap 20.5 A  (75th percentile for a 35-bond disordered linker)
+  closest heavy-atom approach between the two bodies: 4.28 A
+  per junction:
+    anchor A res 326 -> reference D res 291 :  20.5 A  (75th pct)
+    anchor B res 326 -> reference A res 291 :   6.0 A  (3th pct)
+    anchor C res 326 -> reference C res 291 :   7.1 A  (5th pct)
+    anchor D res 326 -> reference B res 291 :  20.5 A  (75th pct)
+
+VERDICT: REACHABLE and comfortable. The known arrangement is inside the
+space the sampler explores, so the sampler needs an objective, not a redesign.
+
+pose written: reassembly/p53_500/reachability_pose.pdb

@@ -1,0 +1,34 @@
+# file      af_runs/bm_abl/abl_2fo0_chainA_scores_rank_001_alphafold2_ptm_model_1_seed_000.json
+# residues  495 (offset +42 -> 43..537)
+# pLDDT cutoff 70, min block 5, merged dips up to 10 res
+# PAE ceiling 31.16 A
+# global pLDDT 79.8  pTM 0.62  ipTM None
+
+## cores
+core	start	end	len	mean_plddt	mean_pae_internal
+core1	82	236	155	84.1	8.2
+core2	253	400	148	86.2	4.4
+core3	420	516	97	93.6	2.3
+
+## structural units (cores after the error-matrix split/merge pass)
+# a core is an ordered BLOCK; a unit is what behaves as one rigid body
+unit	start	end	len	mean_plddt	mean_pae_internal
+unit1	82	141	60	81.7	3.1
+unit2	142	236	95	85.6	3.3
+unit3	253	516	264	87.2	5.3
+# core1 split after index 99 (halves predict each other 4.18x worse than themselves)
+# merged 211-358 with 378-474 (they predict each other only 1.18x worse than themselves: one domain, not two)
+
+## linkers (between consecutive units)
+linker	start	end	n_res	n_bonds	mean_plddt	max_span_A	saw_mean_A
+link1	direct	direct	0	1	-	3.8	1.9	# units 1 and 2 are contiguous, no linker to span
+link2	237	252	16	17	42.7	64.6	10.5
+
+## between-unit predicted error (mean / max, A) -- the orientation test
+# ratio = the pair's error divided by the worse of their two internal
+# errors. It says how much worse they place each other than themselves,
+# which the fraction of the ceiling alone does not.
+pair	mean_pae	max_pae	ratio	verdict
+unit1-unit2	13.7	25.4	4.18	weak - orientation loosely restrained  [BORDERLINE: within 10% of the 12.5 A band edge, do not read the band as a decision]
+unit1-unit3	25.6	30.8	4.88	SATURATED - orientation undetermined, ensemble required  [BORDERLINE: within 10% of the 23.4 A band edge, do not read the band as a decision]
+unit2-unit3	21.3	30.6	4.06	weak - orientation loosely restrained  [BORDERLINE: within 10% of the 23.4 A band edge, do not read the band as a decision]

@@ -1,0 +1,24 @@
+# file      af_runs/bm_adk/adk_4ake_chainA_scores_rank_001_alphafold2_ptm_model_1_seed_000.json
+# residues  214 (offset +0 -> 1..214)
+# pLDDT cutoff 70, min block 5, merged dips up to 10 res
+# PAE ceiling 17.95 A
+# global pLDDT 94.6  pTM 0.87  ipTM None
+
+## cores
+core	start	end	len	mean_plddt	mean_pae_internal
+core1	1	214	214	94.6	3.5
+
+## structural units (cores after the error-matrix split/merge pass)
+# a core is an ordered BLOCK; a unit is what behaves as one rigid body
+unit	start	end	len	mean_plddt	mean_pae_internal
+unit1	1	214	214	94.6	3.5
+# no change: every core already behaves as one unit
+
+## linkers (between consecutive units)
+linker	start	end	n_res	n_bonds	mean_plddt	max_span_A	saw_mean_A
+
+## between-unit predicted error (mean / max, A) -- the orientation test
+# ratio = the pair's error divided by the worse of their two internal
+# errors. It says how much worse they place each other than themselves,
+# which the fraction of the ceiling alone does not.
+pair	mean_pae	max_pae	ratio	verdict

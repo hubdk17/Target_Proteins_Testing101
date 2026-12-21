@@ -1,0 +1,18 @@
+# file      scripts/results/af_p53_full/p53_full_1-393_scores_rank_001_alphafold2_ptm_model_1_seed_000.json
+# residues  393 (offset +0 -> 1..393)
+# pLDDT cutoff 70, min block 5, merged dips up to 10 res
+# PAE ceiling 31.41 A
+# global pLDDT 71.7  pTM 0.56  ipTM None
+
+## cores
+core	start	end	len	mean_plddt	mean_pae_internal
+core1	95	293	199	93.3	3.9
+core2	326	355	30	90.3	2.6
+
+## linkers (between consecutive cores)
+linker	start	end	n_res	n_bonds	mean_plddt	max_span_A	saw_mean_A
+link1	294	325	32	33	39.4	125.4	15.6
+
+## between-core predicted error (mean / max, A) -- the orientation test
+pair	mean_pae	max_pae	verdict
+core1-core2	26.4	30.6	SATURATED - orientation undetermined, ensemble required

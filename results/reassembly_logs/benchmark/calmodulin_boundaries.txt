@@ -1,0 +1,28 @@
+# file      af_runs/bm_calmodulin/calmodulin_1cll_chainA_scores_rank_001_alphafold2_ptm_model_1_seed_000.json
+# residues  148 (offset +0 -> 1..148)
+# pLDDT cutoff 70, min block 5, merged dips up to 10 res
+# PAE ceiling 30.77 A
+# global pLDDT 81.1  pTM 0.48  ipTM None
+
+## cores
+core	start	end	len	mean_plddt	mean_pae_internal
+core1	9	71	63	84.2	3.6
+core2	85	145	61	85.8	3.4
+
+## structural units (cores after the error-matrix split/merge pass)
+# a core is an ordered BLOCK; a unit is what behaves as one rigid body
+unit	start	end	len	mean_plddt	mean_pae_internal
+unit1	9	71	63	84.2	3.6
+unit2	85	145	61	85.8	3.4
+# no change: every core already behaves as one unit
+
+## linkers (between consecutive units)
+linker	start	end	n_res	n_bonds	mean_plddt	max_span_A	saw_mean_A
+link1	72	84	13	14	60.7	53.2	9.3
+
+## between-unit predicted error (mean / max, A) -- the orientation test
+# ratio = the pair's error divided by the worse of their two internal
+# errors. It says how much worse they place each other than themselves,
+# which the fraction of the ceiling alone does not.
+pair	mean_pae	max_pae	ratio	verdict
+unit1-unit2	22.2	28.4	6.22	weak - orientation loosely restrained  [BORDERLINE: within 10% of the 23.1 A band edge, do not read the band as a decision]

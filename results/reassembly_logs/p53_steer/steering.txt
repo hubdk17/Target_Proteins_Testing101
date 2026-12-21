@@ -1,0 +1,27 @@
+anchor chains A,B,C,D; mobile residues 95-293; scoring on 25 residues (stride 8)
+target fingerprint (six sorted inter-domain centroid distances):
+  35.5  35.7  42.6  42.7  45.7  63.9
+linker 33 bonds, fully extended 125.4 A; clash cutoff 3.0 A
+
+=== steering on: fingerprint ===
+  fingerprint deviation  4.95 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       25.43 A   (best of 500 random was 24.76 A)
+  worst junction gap     74.5 A   (100th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.47 A
+
+=== steering on: oracle ===
+  fingerprint deviation  6.71 A   (random-ensemble floor was 10.9 A)
+  arrangement RMSD       8.48 A   (best of 500 random was 24.76 A)
+  worst junction gap     37.0 A   (100th percentile, extended limit 125.4 A)
+  closest heavy-atom approach 3.42 A
+
+WHAT THIS SAYS
+  Steering on six distances alone reaches 25.4 A.
+  Steering on the answer itself reaches 8.5 A.
+  The gap between them is the information the six distances do NOT carry:
+  they are degenerate, and a better optimiser will not close it. More
+  restraints, or orientation information, is what is missing.
+
+  Caveat to read with this: the objective enforces only the HARD linker
+  limit, not plausibility, so a winning arrangement can leave a linker
+  near fully extended. Check the percentile above before believing a pose.
