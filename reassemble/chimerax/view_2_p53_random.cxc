@@ -1,0 +1,36 @@
+# Scene 2 - what random legal placement actually produces. Same anchor, same
+# clash rule, no steering term. Both models here passed every gate the layer
+# applies; neither is the right arrangement.
+#
+# In ChimeraX:  cd C:/Users/HP/Desktop/p53_reassembly
+#               open view_2_p53_random.cxc
+
+close session
+open 03_p53_random_best.pdb
+open 04_p53_random_median.pdb
+open 01_p53_target_3kmd.pdb
+
+set bgColor white
+hide atoms
+show cartoon
+
+# the two assembled models: core region orange-red, DNA-binding domains grey-blue
+color #1,2 light steel blue
+color #1,2:326-355 orange red
+# the experimental answer, for contrast, shown faint
+color #3 dark khaki
+transparency #3 60
+
+hide #2,3 models
+view
+lighting soft
+echo ---------------------------------------------------------------
+echo Showing the BEST of 500 random legal arrangements (24.76 A from
+echo the experimental one). Orange-red = oligomerisation core,
+echo blue-grey = the four DNA-binding domains. The numbering gap at
+echo 294-325 is deliberate: the linker is not built, so there are no
+echo invented atoms.
+echo
+echo   show #2 models      - a median member instead (32.7 A)
+echo   show #3 models      - the experimental answer, faint khaki
+echo ---------------------------------------------------------------

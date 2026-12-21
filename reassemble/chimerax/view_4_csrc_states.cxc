@@ -1,0 +1,45 @@
+# Scene 4 - the second test protein, c-Src, in its two solved states, fitted on
+# the kinase domain so the module movement is what you see.
+#
+# In ChimeraX:  cd C:/Users/HP/Desktop/p53_reassembly
+#               open view_4_csrc_states.cxc
+
+close session
+open 09_csrc_autoinhibited_2src.pdb
+open 10_csrc_active_1y57.pdb
+
+set bgColor white
+hide atoms
+show cartoon
+
+# fit the second state onto the first using the kinase domain only
+align #2/A:267-520@CA toAtoms #1/A:267-520@CA
+
+# state 1, full colour: SH3 purple, SH2 gold, kinase grey
+color #1 dark gray
+color #1/A:84-145 medium purple
+color #1/A:150-248 goldenrod
+# state 2, same scheme but pale, so the two can be told apart
+color #2 light gray
+color #2/A:84-145 plum
+color #2/A:150-248 khaki
+transparency #2 40
+
+view
+lighting soft
+echo ---------------------------------------------------------------
+echo c-Src, two solved states, fitted on the kinase domain (grey).
+echo Purple = SH3, gold = SH2. Strong colours = phosphorylated,
+echo autoinhibited (2SRC). Pale and transparent = unphosphorylated
+echo (1Y57).
+echo
+echo Measured, not eyeballed: SH3-to-kinase has 32 heavy-atom contacts
+echo under 4.5 A in BOTH states. SH2-to-kinase has 70 in 2SRC and ZERO
+echo in 1Y57, where the nearest approach is 11.3 A. So one domain pair
+echo is held in both states and one is state-dependent - which is the
+echo reason this protein is the next test for the layer.
+echo
+echo Both files use the same author numbering, checked residue by
+echo residue. Do not align them by their UniProt header records: those
+echo disagree by one residue.
+echo ---------------------------------------------------------------

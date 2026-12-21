@@ -1,0 +1,40 @@
+# Scene 1 - what the answer looks like: the experimental arrangement of the four
+# DNA-binding domains, with our oligomerisation core docked into the best
+# clash-free placement found. This is the target the layer has to reproduce.
+#
+# In ChimeraX:  cd C:/Users/HP/Desktop/p53_reassembly
+#               open view_1_p53_answer.cxc
+
+close session
+open 01_p53_target_3kmd.pdb
+open 02_p53_core_docked.pdb
+
+set bgColor white
+hide atoms
+show cartoon
+
+# one colour per DNA-binding domain copy (crystal chains A-D)
+color #1/A cornflower blue
+color #1/B sky blue
+color #1/C light sea green
+color #1/D pale green
+# the docked oligomerisation core, all four of its chains together
+color #2 orange red
+
+# the four junctions: DNA-binding domain ends at 291, the core starts at 326.
+# These dashed lines are NOT bonds - they are the gaps the 32-residue linker spans.
+distance #1/D:291@CA #2/A:326@CA
+distance #1/A:291@CA #2/B:326@CA
+distance #1/C:291@CA #2/C:326@CA
+distance #1/B:291@CA #2/D:326@CA
+distance style color black radius 0.15 dashes 6 decimalPlaces 1
+
+view
+lighting soft
+echo ---------------------------------------------------------------
+echo Blue/green = four DNA-binding domains in the experimental
+echo arrangement (3KMD, DNA stripped). Orange-red = our oligomerisation
+echo core in the best clash-free placement. Dashed = the four linker
+echo spans: 6.0, 7.1, 20.5, 20.5 A. Closest approach 4.28 A, nothing
+echo overlaps. Copy assignment is A<-D, B<-A, C<-C, D<-B.
+echo ---------------------------------------------------------------

@@ -1,0 +1,36 @@
+# Scene 3 - why the protein had to be split at all. The full-length prediction,
+# coloured by its own per-residue confidence, next to the ordered-core dimer.
+#
+# In ChimeraX:  cd C:/Users/HP/Desktop/p53_reassembly
+#               open view_3_p53_confidence.cxc
+
+close session
+open 07_p53_fulllength_af2.pdb
+open 08_p53_core_dimer_af2.pdb
+
+set bgColor white
+hide atoms
+show cartoon
+
+# B-factor in these two files is pLDDT, so the AlphaFold palette is the right one:
+# blue = confident, yellow/orange = not.
+color bfactor #1 palette alphafold
+color bfactor #2 palette alphafold
+
+hide #2 models
+view
+lighting soft
+echo ---------------------------------------------------------------
+echo Full-length p53, 393 residues, coloured by confidence.
+echo Blue = the two parts worth reassembling: DNA-binding domain
+echo 94-312 (pLDDT 88.4, same as folded alone) and the
+echo oligomerisation domain 319-360 (78.0). Everything orange is
+echo genuinely disordered: 1-61 at 41.4, 62-93 at 44.5, 361-393 at 42.0.
+echo The relative placement of the two blue parts is NOT predicted -
+echo their interdomain error sits at the ceiling.
+echo
+echo   hide #1 models ; show #2 models
+echo     the ordered core folded as a dimer. Its oligomerisation
+echo     interface is correct to 0.98 A against NMR structure 1OLG,
+echo     even though the overall interface score reads 0.198.
+echo ---------------------------------------------------------------
