@@ -117,16 +117,39 @@ reports how close it gets beside the single prediction's own score.
 So the set covers BOTH solved states to about 3.5 A while the single prediction
 is about 10 A from both. The two states are 16.0 A apart from each other, so
 these are genuinely different arrangements and not one answer counted twice.
+Read that next to the fabricated-state control below before drawing a
+conclusion from it: the coverage is real, the implied discrimination is not.
 
 Search and selection are reported separately on purpose. The sampling finds
 3.2-3.6 A; the diverse subset we keep holds 4.8-6.3 A, because a greedy
 maximum-spread selection favours extremes over cluster centres. That is a
 selection problem, not a search problem, and conflating the two would hide it.
 
-**Control that can fail:** rerun with `--bonds 2`, an impossibly short junction.
-Acceptance collapses from 16% to 0.3% and the gain over the single prediction
-falls from +6.3 A to +0.28 A. So the result depends on the linker being real,
-not on the mere act of sampling.
+**Controls, corrected 2026-12-22.** Two were run; one behaved as documented and
+one overturned a claim made here earlier.
+
+*Impossible junction.* Rerun with `--bonds 2`. Acceptance collapses from 15.8%
+to 0.4%, a 40-fold drop, so the linker model is doing real work in deciding what
+is accepted. **But the gain does NOT collapse**: at matched 20,000 draws it is
++2.28 A against extended and +5.72 A against collapsed. The figure of +0.28 A
+printed here before was measured on a 2,000-draw control against a 20,000-draw
+main run - an unequal comparison - and it quoted only the extended state. A
+short junction forces compact arrangements and collapsed calmodulin is compact,
+so even an impossible linker reaches within about 5 A of it.
+
+*Fabricated states.* Ten "states" were built by rotating the second lobe of
+1CLL about the junction by a uniform random amount; nobody has measured these
+arrangements. The same 3,166 accepted arrangements reach them at **2.95 to
+5.74 A**, against 3.55 and 3.21 A for the two real solved states. **The set is
+no closer to the real states than to invented ones.**
+
+So the honest statement of this result is narrower than the one first written
+here. The set COVERS the space of plausible arrangements, both solved states
+included, where the single prediction covers neither - and it covers arbitrary
+arrangements just as well. **Enumeration is not identification.** Choosing the
+right member needs information the method does not have, which is the same wall
+the steering experiments hit in the p53 arm. Do not describe this tool as
+recovering a missing state.
 
 **Out of scope in this version:** adenylate kinase. Its motion is two inserted
 subdomains moving against a core that is discontinuous in sequence (1-29 plus
@@ -165,3 +188,6 @@ Caution for the merge threshold: Abl's kinase halves merge at a ratio of 1.39
 against a cutoff of 1.5, where c-Src's were at 1.25. The margin is thinner than
 the first protein suggested, and a case landing between 1.39 and 1.5 would be
 decided by the cutoff rather than by the data.
+
+`--scores FILE` writes one row per accepted arrangement with its distance to
+every reference, which is what the controls above were read from.

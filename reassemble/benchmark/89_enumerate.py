@@ -97,6 +97,7 @@ def main(argv):
     units = bonds = None
     offset, out, n_draws, keep_n, seed, clash = 0, "enumerate_out", 4000, 40, 7, 3.0
     refs = []
+    dump = None
     i = 1
     while i < len(argv):
         a = argv[i]
@@ -116,6 +117,8 @@ def main(argv):
             seed = int(argv[i + 1])
         elif a == "--clash":
             clash = float(argv[i + 1])
+        elif a == "--scores":
+            dump = argv[i + 1]
         elif a == "--refs":
             for spec in argv[i + 1].split(","):
                 p, _, lab = spec.partition(":")
@@ -219,6 +222,7 @@ def main(argv):
             f.write("END\n")
         paths.append(p)
 
+    per_ref, baselines = {}, {}
     if refs:
         print("\n## how close does the SET get, against the single prediction")
         print("reference\tprediction_A\tbest_sampled_A\tbest_kept_A\tmodel\tgain_A")
@@ -262,6 +266,30 @@ def main(argv):
                     best, who = v, os.path.basename(p)
             print("%s\t%.2f\t%.2f\t%.2f\t%s\t%+.2f"
                   % (lab, base, best_all, best, who, base - best_all))
+            if dump is not None:
+                # Every accepted arrangement's distance to this reference, one
+                # row per arrangement, so the whole sampled population can be
+                # looked at rather than only its best member.
+                per_ref[lab] = []
+                baselines[lab] = base
+                for (gap, cas, moved) in kept:
+                    pos = dict(fixed_ca)
+                    pos.update({r: x for (r, n, _), x in zip(mob_atoms, moved)
+                                if n == "CA"})
+                    per_ref[lab].append(
+                        st.superpose_rmsd([pos[r] for r in common],
+                                          [rca[r] for r in common]))
+        if dump is not None and per_ref:
+            labs = [l for l in per_ref]
+            with open(dump, "w") as fh:
+                fh.write("# one row per ACCEPTED arrangement; CA RMSD to each reference\n")
+                fh.write("# single prediction: %s\n" % "; ".join(
+                    "%s %.2f" % (l, baselines[l]) for l in labs))
+                fh.write("gap_A\t%s\n" % "\t".join(labs))
+                for k, (gap, cas, moved) in enumerate(kept):
+                    fh.write("%.2f\t%s\n" % (
+                        gap, "\t".join("%.3f" % per_ref[l][k] for l in labs)))
+            print("\nwrote per-arrangement scores to %s (%d rows)" % (dump, len(kept)))
         print("\n# gain is how much closer the best member of the set gets than the")
         print("# single prediction. A set that only matches what was predicted")
         print("# anyway has gained nothing, and that is the result to report.")
