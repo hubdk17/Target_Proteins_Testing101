@@ -76,10 +76,10 @@ receptor. The files keep the old name; rename at a clean boundary, never mid-run
 
 ## Scheduling notes
 
-- `--exclude=dgxanode03` throughout: its enroot cache filled and tasks died at
-  container start in under two minutes. Across two jobs, 23 failures to 2
-  successes on that node against 0 failures elsewhere. Intermittent, so it may
-  recover; take the exclusion off when it does.
+- One compute node was excluded throughout: its container cache had filled and
+  tasks died at container start in under two minutes. Across two jobs, 23 failures
+  to 2 successes on that node against 0 failures elsewhere. Intermittent, so the
+  exclusion is reviewed rather than permanent.
 - Rate at 3BPS (435 residues), measured from files on disk on a *running* task:
   **~165 s per item**. Not the ~379 s obtained by dividing a cap by a killed
   job's output, which charges container setup and model load to the items and
